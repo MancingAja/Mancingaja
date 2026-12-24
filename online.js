@@ -15,6 +15,10 @@ firebase.initializeApp({
 });
 const auth=firebase.auth(),db=firebase.database();
 const SERVER={toba:'Danau Toba',ampat:'Raja Ampat',bunaken:'Bunaken',musi:'Sungai Musi'},MAKS=20;
+// server umum bercabang: toba, toba2, ... toba5
+const UMUM=/^(toba|ampat|bunaken|musi)([2-5]?)$/;
+const cabang=k=>[k,k+2,k+3,k+4,k+5];
+const judulUmum=u=>`${SERVER[u[1]]} #${u[2]||1}`;
 const aman=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const gagal=e=>{console.warn(e);toast('Gagal. Cek Rules database atau koneksi.')};
 let uid,nama,srv='',isiServer={},teman={},status={},pantau=[],pantauTeman={};
@@ -55,7 +59,7 @@ auth.onAuthStateChanged(async u=>{
     nama=p.nama;$('#nick').value=nama;$('#kodeku').textContent=p.kode;
     pantau=[
       dengar('.info/connected',ok=>ok&&hadir()),
-      ...Object.keys(SERVER).map(id=>dengar('servers/'+id,v=>{isiServer[id]=v;gambarServer()})),
+      ...Object.keys(SERVER).flatMap(cabang).map(id=>dengar('servers/'+id,v=>{isiServer[id]=v;gambarServer()})),
       dengar('permintaan/'+uid,gambarMinta),
       dengar('teman/'+uid,aturTeman)];
     const r=p.ruang&&(await db.ref('ruang/'+p.ruang).once('value')).val();
@@ -74,8 +78,9 @@ async function pindah(baru){
 }
 async function masukServer(id){
   try{
-    let peta=id,judul=SERVER[id];
-    if(!judul){
+    const u=UMUM.exec(id);
+    let peta=u&&u[1],judul=u&&judulUmum(u);
+    if(!u){
       const r=(await db.ref('ruang/'+id).once('value')).val();
       if(!r||!SERVER[r.peta])return toast('Server tidak ditemukan');
       peta=r.peta;judul=`${r.nama} · kode ${id}`;
@@ -89,7 +94,10 @@ async function masukServer(id){
 }
 function gambarServer(){
   const jml=id=>Object.keys(isiServer[id]||{}).length;
-  $('#server').innerHTML=Object.entries(SERVER).map(([id,n])=>`<div class="brs"><span>${n} (${jml(id)}/${MAKS})</span><button data-s="${id}">Masuk</button></div>`).join('');
+  $('#server').innerHTML=Object.entries(SERVER).map(([k,n])=>{
+    const id=cabang(k).find(c=>jml(c)<MAKS);
+    return `<div class="brs"><span>${id?`${judulUmum(UMUM.exec(id))} (${jml(id)}/${MAKS})`:`${n} (penuh)`}</span><button data-s="${id||k}">Masuk</button></div>`;
+  }).join('');
   const r=ruangku;
   $('#ruangku').innerHTML=r?`<div class="brs"><span>${aman(r.nama)} (${jml(r.kode)}/${MAKS})<br><small>${SERVER[r.peta]} · Kode: <b>${aman(r.kode)}</b></small></span><button data-s="${aman(r.kode)}">Masuk</button><button data-hapus="1">Hapus</button></div>`:'';
   gambarTeman();
@@ -154,7 +162,7 @@ function aturTeman(v){
 }
 function gambarTeman(){
   $('#teman').innerHTML=Object.entries(teman).map(([id,n])=>{
-    const s=status[id],di=s&&s.server&&(SERVER[s.server]||'Server pribadi');
+    const s=status[id],u=s&&s.server&&UMUM.exec(s.server),di=s&&s.server&&(u?judulUmum(u):'Server pribadi');
     return `<div class="brs"><span>${s?'🟢':'⚪'} ${aman(s?s.nama:n)}<br><small>${di||(s?'Di lobi':'Offline')}</small></span>${di&&s.server!==srv?`<button data-s="${aman(s.server)}">Gabung</button>`:''}<button data-h="${aman(id)}">Hapus</button></div>`;
   }).join('')||'<p>Belum ada teman. Kirim kode kamu ke teman.</p>';
 }
