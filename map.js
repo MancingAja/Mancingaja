@@ -15,8 +15,8 @@ css.textContent=`#peta{position:fixed;inset:0;z-index:6;touch-action:none;color:
 #peta .aksi[hidden]{display:none}`;
 document.head.append(css);
 
-window.bukaMap=(id,{db,uid,nama,keluar})=>{
-  const M=TEMA[id];if(!M||window.diMap||!window.THREE)return;
+window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
+  const M=TEMA[peta];if(!M||window.diMap||!window.THREE)return;
   const T=THREE,el=document.createElement('div');el.id='peta';
   let R;try{R=new T.WebGLRenderer({antialias:true})}catch(e){toast('Perangkat ini tidak mendukung 3D');keluar();return}
   window.diMap=true;document.activeElement.blur();
@@ -45,7 +45,7 @@ window.bukaMap=(id,{db,uid,nama,keluar})=>{
   });
 
   // pohon, batu, rumah
-  const halang=[[-8,-8,3.2]],palem=id==='ampat'||id==='bunaken';
+  const halang=[[-8,-8,3.2]],palem=peta==='ampat'||peta==='bunaken';
   balok(5,2.6,4,0xf3d9a4,-8,1.8,-8);bentuk(new T.ConeGeometry(4.2,2.4,4),0xd9342b,-8,4.3,-8).rotation.y=Math.PI/4;balok(1.1,1.7,.1,0x6e4421,-8,1.35,-5.95);
   for(let i=0;i<46;i++){
     const a=acak()*7,r=7+acak()*11.5,x=Math.cos(a)*r,z=Math.sin(a)*r;
@@ -58,12 +58,12 @@ window.bukaMap=(id,{db,uid,nama,keluar})=>{
   for(let i=0;i<30;i++){const a=acak()*7;bentuk(new T.DodecahedronGeometry(.3+acak()*.5),0x8d9bb0,Math.cos(a)*21.5,.3,Math.sin(a)*21.5)}
 
   // ciri khas tiap tempat
-  if(id==='toba')for(let i=0;i<12;i++){const a=i/12*6.283,h=9+acak()*10;bentuk(new T.ConeGeometry(h*1.3,h,9),0x4f86d8,Math.cos(a)*68,h/2-1,Math.sin(a)*68)}
-  if(id==='ampat')for(let i=0;i<22;i++){const a=acak()*7,r=34+acak()*24,x=Math.cos(a)*r,z=Math.min(Math.sin(a)*r,12),s=2+acak()*3;
+  if(peta==='toba')for(let i=0;i<12;i++){const a=i/12*6.283,h=9+acak()*10;bentuk(new T.ConeGeometry(h*1.3,h,9),0x4f86d8,Math.cos(a)*68,h/2-1,Math.sin(a)*68)}
+  if(peta==='ampat')for(let i=0;i<22;i++){const a=acak()*7,r=34+acak()*24,x=Math.cos(a)*r,z=Math.min(Math.sin(a)*r,12),s=2+acak()*3;
     bola(s,0x8d9bb0,x,0,z).scale.y=1.6;bola(s*.85,0x2f9a4a,x,s*1.25,z).scale.y=.6}
-  if(id==='bunaken')for(let i=0;i<110;i++){const a=acak()*7,r=23.5+acak()*6,c=[0xff6f91,0xff9f43,0xb36bff,0xffd93d][i%4];
+  if(peta==='bunaken')for(let i=0;i<110;i++){const a=acak()*7,r=23.5+acak()*6,c=[0xff6f91,0xff9f43,0xb36bff,0xffd93d][i%4];
     bentuk(new T.ConeGeometry(.25+acak()*.3,.8,5),c,Math.cos(a)*r,.15,Math.sin(a)*r)}
-  if(id==='musi'){
+  if(peta==='musi'){
     balok(90,.7,3,0xd9342b,0,4,-42);
     [-14,14].forEach(x=>{[-2,2].forEach(s=>balok(1.2,16,1.2,0xd9342b,x+s,7,-42));balok(6,1.2,1.6,0xd9342b,x,14.5,-42)});
     for(let x=-42;x<=42;x+=12)silinder(.8,.8,4,0xbfc5d0,x,2,-42);
@@ -101,7 +101,7 @@ window.bukaMap=(id,{db,uid,nama,keluar})=>{
       lain[k].tuju=v[k];
     }
     for(const k in lain)if(!v[k]){S.remove(lain[k].g);delete lain[k]}
-    el.querySelector('span').textContent=`${M.nama} · ${Object.keys(lain).length+1} pemain`;
+    el.querySelector('span').textContent=`${judul} · ${Object.keys(lain).length+1} pemain`;
   },salah);
 
   // kontrol: WASD/panah atau joystick

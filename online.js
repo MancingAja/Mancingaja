@@ -26,16 +26,24 @@ $('#google').onclick=()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvid
 });
 $('#keluar').onclick=async()=>{try{await pindah('');await db.ref('status/'+uid).remove()}catch(e){}auth.signOut()};
 
+const acakKode=()=>{const h='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';return Array.from({length:6},()=>h[Math.random()*h.length|0]).join('')};
 async function buatKode(){
-  const h='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   for(let i=0;;i++){
-    const k=Array.from({length:6},()=>h[Math.random()*h.length|0]).join('');
+    const k=acakKode();
     try{await db.ref('kode/'+k).set(uid);return k}catch(e){if(i>3)throw e}
   }
+}
+let ruangku=null,pantauRuang=null;
+function pasangRuang(r){
+  ruangku=r;
+  if(pantauRuang)pantauRuang();
+  pantauRuang=r?dengar('servers/'+r.kode,v=>{isiServer[r.kode]=v;gambarServer()},()=>{}):null;
+  gambarServer();
 }
 auth.onAuthStateChanged(async u=>{
   [...pantau,...Object.values(pantauTeman)].forEach(f=>f());
   pantau=[];pantauTeman={};teman={};status={};srv='';
+  if(pantauRuang)pantauRuang();pantauRuang=null;ruangku=null;
   $('#masuk').hidden=!!u;$('#isi').hidden=!u;
   if(!u)return;
   uid=u.uid;
@@ -47,9 +55,11 @@ auth.onAuthStateChanged(async u=>{
     nama=p.nama;$('#nick').value=nama;$('#kodeku').textContent=p.kode;
     pantau=[
       dengar('.info/connected',ok=>ok&&hadir()),
-      dengar('servers',v=>{isiServer=v||{};gambarServer()}),
+      ...Object.keys(SERVER).map(id=>dengar('servers/'+id,v=>{isiServer[id]=v;gambarServer()})),
       dengar('permintaan/'+uid,gambarMinta),
       dengar('teman/'+uid,aturTeman)];
+    const r=p.ruang&&(await db.ref('ruang/'+p.ruang).once('value')).val();
+    pasangRuang(r?{kode:p.ruang,nama:r.nama,peta:r.peta}:null);
   }catch(e){gagal(e)}
 });
 
@@ -62,22 +72,55 @@ async function pindah(baru){
   if(srv){const r=db.ref(`servers/${srv}/${uid}`);await r.onDisconnect().cancel();await r.remove()}
   srv=baru;hadir();gambarServer();
 }
-function masukServer(id){
-  if(id!==srv&&Object.keys(isiServer[id]||{}).length>=MAKS)return toast('Server penuh');
-  pindah(id===srv?'':id).then(()=>{
-    if(!srv)return;
+async function masukServer(id){
+  try{
+    let peta=id,judul=SERVER[id];
+    if(!judul){
+      const r=(await db.ref('ruang/'+id).once('value')).val();
+      if(!r||!SERVER[r.peta])return toast('Server tidak ditemukan');
+      peta=r.peta;judul=`${r.nama} · kode ${id}`;
+    }
+    const ada=Object.keys((await db.ref('servers/'+id).once('value')).val()||{});
+    if(!ada.includes(uid)&&ada.length>=MAKS)return toast('Server penuh');
+    await pindah(id);
     lobi.hidden=true;
-    bukaMap(srv,{db,uid,nama,keluar:()=>{lobi.hidden=false;pindah('').catch(gagal)}});
-  }).catch(gagal);
+    bukaMap(id,{db,uid,nama,peta,judul,keluar:()=>{lobi.hidden=false;pindah('').catch(gagal)}});
+  }catch(e){gagal(e)}
 }
 function gambarServer(){
-  $('#server').innerHTML=Object.entries(SERVER).map(([id,n])=>{
-    const o=Object.values(isiServer[id]||{});
-    return `<div class="brs"><span>${n} (${o.length}/${MAKS})${id===srv?`<br><small>${o.map(aman).join(', ')}</small>`:''}</span><button data-s="${id}">${id===srv?'Keluar':'Masuk'}</button></div>`;
-  }).join('');
+  const jml=id=>Object.keys(isiServer[id]||{}).length;
+  $('#server').innerHTML=Object.entries(SERVER).map(([id,n])=>`<div class="brs"><span>${n} (${jml(id)}/${MAKS})</span><button data-s="${id}">Masuk</button></div>`).join('');
+  const r=ruangku;
+  $('#ruangku').innerHTML=r?`<div class="brs"><span>${aman(r.nama)} (${jml(r.kode)}/${MAKS})<br><small>${SERVER[r.peta]} · Kode: <b>${aman(r.kode)}</b></small></span><button data-s="${aman(r.kode)}">Masuk</button><button data-hapus="1">Hapus</button></div>`:'';
   gambarTeman();
 }
+$('#petaruang').innerHTML=Object.entries(SERVER).map(([id,n])=>`<option value="${id}">${n}</option>`).join('');
 $('#server').onclick=e=>{const b=e.target.closest('[data-s]');if(b)masukServer(b.dataset.s)};
+$('#ruangku').onclick=async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.s)return masukServer(b.dataset.s);
+  try{await db.ref('ruang/'+ruangku.kode).remove();await db.ref(`users/${uid}/ruang`).remove();pasangRuang(null);toast('Server dihapus')}catch(err){gagal(err)}
+};
+// satu server per akun: membuat lagi akan mengganti yang lama (kodenya tetap)
+$('#buat').onclick=async()=>{
+  const n=($('#namaruang').value.trim()||`Server ${nama}`).slice(0,20),peta=$('#petaruang').value;
+  try{
+    const lama=ruangku&&ruangku.kode;
+    let kode;
+    for(let i=0;;i++){
+      kode=lama||acakKode();
+      try{await db.ref('ruang/'+kode).set({pemilik:uid,nama:n,peta});break}catch(e){if(lama||i>3)throw e}
+    }
+    await db.ref(`users/${uid}/ruang`).set(kode);
+    pasangRuang({kode,nama:n,peta});
+    $('#namaruang').value='';toast('Server siap. Kirim kodenya ke teman');
+  }catch(e){gagal(e)}
+};
+$('#gabung').onclick=()=>{
+  const k=$('#koderuang').value.trim().toUpperCase();
+  if(!/^[A-Z0-9]{6}$/.test(k))return toast('Kode server harus 6 huruf atau angka');
+  masukServer(k);
+};
 $('#gantinick').onclick=()=>{
   const n=$('#nick').value.trim().slice(0,16);if(!n)return;
   nama=n;db.ref(`users/${uid}/nama`).set(n).catch(gagal);hadir();toast('Nama disimpan');
@@ -111,7 +154,7 @@ function aturTeman(v){
 }
 function gambarTeman(){
   $('#teman').innerHTML=Object.entries(teman).map(([id,n])=>{
-    const s=status[id],di=s&&SERVER[s.server];
+    const s=status[id],di=s&&s.server&&(SERVER[s.server]||'Server pribadi');
     return `<div class="brs"><span>${s?'🟢':'⚪'} ${aman(s?s.nama:n)}<br><small>${di||(s?'Di lobi':'Offline')}</small></span>${di&&s.server!==srv?`<button data-s="${aman(s.server)}">Gabung</button>`:''}<button data-h="${aman(id)}">Hapus</button></div>`;
   }).join('')||'<p>Belum ada teman. Kirim kode kamu ke teman.</p>';
 }

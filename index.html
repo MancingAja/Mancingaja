@@ -57,7 +57,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:4px}
 #daftar li{background:linear-gradient(var(--a),var(--b));border:3px solid #0a1538;border-radius:14px;box-shadow:inset 0 0 0 2px #ffffff77;padding:5px;text-align:center;font-size:clamp(11px,3.4vh,19px);line-height:1.15}
 #daftar svg{display:block;width:100%;height:clamp(40px,15vh,130px)}
 #daftar small{display:inline-block;background:#0a1538aa;border-radius:20px;padding:1px 8px;font-size:clamp(9px,2.5vh,12px)}
-#lobi{position:fixed;inset:0;z-index:5;background:#04153ae6;color:#fff;overflow:auto;padding:2vh 3vw;font-size:16px;text-shadow:0 2px 0 #0a1538}
+#lobi{position:fixed;inset:0;z-index:5;background:#072152;color:#fff;overflow:auto;padding:2vh 3vw;font-size:16px;text-shadow:0 2px 0 #0a1538}
 #lobi[hidden],#isi[hidden],#masuk[hidden]{display:none}
 #lobi header{display:flex;justify-content:space-between;align-items:center;margin-bottom:1vh}
 #lobi h2,#lobi h3{font-weight:400;color:#ffdc2b}
@@ -68,6 +68,8 @@ button:focus-visible{outline:4px solid #fff;outline-offset:4px}
 .brs{display:flex;align-items:center;gap:8px;background:#0d4aa0;border:3px solid #0a1538;border-radius:14px;padding:6px 10px;margin:6px 0}
 .brs span{flex:1;min-width:0;overflow-wrap:anywhere}
 #lobi input{flex:1;min-width:0;font:inherit;padding:5px 10px;border:3px solid #0a1538;border-radius:10px;user-select:text;-webkit-user-select:text}
+#lobi select{font:inherit;max-width:40%;padding:5px;border:3px solid #0a1538;border-radius:10px}
+#lobi summary{cursor:pointer;color:#ffdc2b;font-size:19px;padding:6px 0}
 </style>
 </head>
 <body>
@@ -89,7 +91,13 @@ button:focus-visible{outline:4px solid #fff;outline-offset:4px}
   <header><h2>Main</h2><button id="tutupl">Tutup</button></header>
   <div id="masuk"><p>Masuk dulu untuk pilih server dan main bareng teman.</p><button id="google">Masuk dengan Google</button></div>
   <div id="isi" hidden>
-    <section><h3>Pilih server</h3><div id="server"></div></section>
+    <section>
+      <h3>Server saya</h3>
+      <div id="ruangku"></div>
+      <div class="brs"><input id="namaruang" maxlength="20" placeholder="Nama server" aria-label="Nama server"><select id="petaruang" aria-label="Pilih map"></select><button id="buat">Buat</button></div>
+      <div class="brs"><input id="koderuang" maxlength="6" placeholder="Kode server" aria-label="Kode server"><button id="gabung">Masuk</button></div>
+      <details><summary>Server umum</summary><div id="server"></div></details>
+    </section>
     <section>
       <h3>Teman</h3>
       <div class="brs"><input id="nick" maxlength="16" aria-label="Nama kamu"><button id="gantinick">Simpan</button></div>
