@@ -512,6 +512,7 @@ const jam=new T.Clock(),diam=matchMedia('(prefers-reduced-motion:reduce)').match
 let t=0,fase=-1;
 (function gambar(){
   requestAnimationFrame(gambar);
+  if(window.diMap){jam.getDelta();return}
   const dt=Math.min(jam.getDelta(),.05);t+=dt;
   U.t.value=t;
   teratai.forEach(g=>{const x=lebar*.82+g.userData.dx,z=g.userData.z;g.position.set(x,ombak(x,z,t)+.04,z)});
@@ -555,5 +556,6 @@ try{dunia()}catch(e){console.warn('Latar 3D tidak bisa dimuat',e)}
 <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-database-compat.js"></script>
 <script src="online.js"></script>
+<script src="map.js"></script>
 </body>
 </html>

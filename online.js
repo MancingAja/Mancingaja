@@ -64,7 +64,11 @@ async function pindah(baru){
 }
 function masukServer(id){
   if(id!==srv&&Object.keys(isiServer[id]||{}).length>=MAKS)return toast('Server penuh');
-  pindah(id===srv?'':id).then(()=>srv&&toast(`Masuk ${SERVER[srv]}. Arena mancing segera hadir`)).catch(gagal);
+  pindah(id===srv?'':id).then(()=>{
+    if(!srv)return;
+    lobi.hidden=true;
+    bukaMap(srv,{db,uid,nama,keluar:()=>{lobi.hidden=false;pindah('').catch(gagal)}});
+  }).catch(gagal);
 }
 function gambarServer(){
   $('#server').innerHTML=Object.entries(SERVER).map(([id,n])=>{
