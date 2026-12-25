@@ -1,6 +1,6 @@
 # MANCING AJA
 
-Game mancing 3D berbasis web (Three.js)
+Game mancing 3D berbasis web (Three.js).
 
 ## Pasang di GitHub Pages
 1. Buat repository baru, misalnya `mancing-aja`.

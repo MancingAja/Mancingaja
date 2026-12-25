@@ -70,6 +70,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:4px}
 #lobi input{flex:1;min-width:0;font:inherit;padding:5px 10px;border:3px solid #0a1538;border-radius:10px;user-select:text;-webkit-user-select:text}
 #lobi select{font:inherit;max-width:40%;padding:5px;border:3px solid #0a1538;border-radius:10px}
 #lobi summary{cursor:pointer;color:#ffdc2b;font-size:19px;padding:6px 0}
+#lobi [aria-pressed=true]{background:linear-gradient(#ffe638,#ff9a00)}
 </style>
 </head>
 <body>
@@ -101,6 +102,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:4px}
     <section>
       <h3>Teman</h3>
       <div class="brs"><input id="nick" maxlength="16" aria-label="Nama kamu"><button id="gantinick">Simpan</button></div>
+      <div class="brs"><span>Karakter</span><button data-jk="l">Cowok</button><button data-jk="p">Cewek</button></div>
       <p>Kode teman kamu: <b id="kodeku"></b></p>
       <div class="brs"><input id="kodet" maxlength="6" placeholder="Kode teman" aria-label="Kode teman"><button id="tambah">Tambah</button></div>
       <div id="minta"></div><div id="teman"></div>

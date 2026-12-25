@@ -3,6 +3,10 @@
 const lobi=$('#lobi'),tampil=b=>{lobi.hidden=!b;$(b?'#tutupl':'#main').focus()};
 $('#main').onclick=()=>tampil(true);
 $('#tutupl').onclick=()=>tampil(false);
+const tombolJk=document.querySelectorAll('[data-jk]');
+const tandaiJk=()=>tombolJk.forEach(b=>b.setAttribute('aria-pressed',b.dataset.jk===(atur.jk||'l')));
+tombolJk.forEach(b=>b.onclick=()=>{atur.jk=b.dataset.jk;simpan();tandaiJk()});
+tandaiJk();
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!lobi.hidden)tampil(false)});
 if(!window.firebase||!firebase.auth||!firebase.database){$('#google').onclick=()=>toast('Tidak bisa terhubung. Cek internet, lalu muat ulang.');return}
 
