@@ -55,7 +55,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:4px}
 #arti{font:700 13px system-ui,sans-serif;margin-bottom:6px}
 #daftar{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;align-content:start;list-style:none;padding:2px 2px 16px}
 #daftar li{background:linear-gradient(var(--a),var(--b));border:3px solid #0a1538;border-radius:14px;box-shadow:inset 0 0 0 2px #ffffff77;padding:5px;text-align:center;font-size:clamp(11px,3.4vh,19px);line-height:1.15}
-#daftar svg{display:block;width:100%;height:clamp(40px,15vh,130px)}
+#daftar svg{display:block;width:100%;height:clamp(52px,20vh,150px)}
 #daftar small{display:inline-block;background:#0a1538aa;border-radius:20px;padding:1px 8px;font-size:clamp(9px,2.5vh,12px)}
 #lobi{position:fixed;inset:0;z-index:5;background:#072152;color:#fff;overflow:auto;padding:2vh 3vw;font-size:16px;text-shadow:0 2px 0 #0a1538}
 #lobi[hidden],#isi[hidden],#masuk[hidden]{display:none}
@@ -224,45 +224,98 @@ const TINGKAT=[
 ['Throwback','Dilepas lagi','#3b8fd4','#174b7c','#7fd0ff','#2a86d6',.7,'r'],
 ['Missed','Udah kena, eh lepas!','#6b6f80','#2c2f3b','','',.9,'X']];
 
-function gambarIkan([,,,,c,f,u,x],[px,py]){
-  const o='stroke="#0a1538" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
-  const j=(d,isi)=>`<path d="${d}" fill="${isi}" ${o}/>`;
-  const mata=(a,b)=>`<circle cx="${a}" cy="${b}" r="6" fill="#fff" ${o}/><circle cx="${a-1.5}" cy="${b}" r="3" fill="#0a1538"/>`;
-  const bintang=(a,b)=>`<path d="M${a} ${b-6}l2 4 4 2-4 2-2 4-2-4-4-2 4-2z" fill="#fff"/>`;
-  let h;
-  if(x==='L'){
-    const ular='M30 30C50 5 60 65 80 45S100 20 106 38';
-    h=`<path d="${ular}" fill="none" stroke="#0a1538" stroke-width="20" stroke-linecap="round"/><path d="${ular}" fill="none" stroke="${c}" stroke-width="14" stroke-linecap="round"/>`
-      +j('M104 38l14-14-3 16 4 12z',f)+j('M18 18l1-16 12 13zM33 15l15-11-4 17z',f)+j('M8 30Q10 12 30 14T46 34Q38 50 20 46Q8 42 8 30z',c)+mata(26,26)+j('M9 37l8-1 3 7 4-6 4 7 4-6 5 2Q24 52 11 43z','#fff');
-  }else if(x==='X'){
-    h=`<path d="M18 40Q45 12 82 40Q45 68 18 40M82 40l24-16v32z" fill="none" stroke="${c||'#fff'}" stroke-width="3" stroke-dasharray="6 6"/><path d="M50 0v20q0 10-10 7" fill="none" stroke="#ffd21a" stroke-width="4" stroke-linecap="round"/><text x="50" y="49" font-size="24" fill="#fff" text-anchor="middle">?</text>`;
+// tiap ikan: bentuk, warna badan, warna sirip, corak
+const KODE=['Sde- Bbcz Jvm- Jpob Slkb Bheb Hdcs Sce- Wtab Smjk',
+'Acbk Ptob Mwlp Ctn- Ncns Mjtk Fvoe Gmop Clj- Iat-',
+'Tdj- Ajkk Mwmp Zbjs Krsb Nmn- Vhke Lvj- Glkb Ppjb',
+'Zbds Zvx- Zdbb Xuv- Tdb- Ahmk Lsr- Tuvb Rbds Ravz',
+'Amlk Ajqk Mwtt Gntb Mqrk Miqk Ecjh Mkxs Cdob Dbcz',
+'Tbj- Ktxb Kmcb Dtj- Nml- Tauz Bsq- Tnab Vjrb Vsth',
+'Iut- Lvu- Mkrk Nius Vhce Lrq- Gqrk Dvm- Mtms Nta-',
+'Gaik Lvr- Mtls Vsrp Ntuk Vhxh Vsiz Dtu- Iat- Kqsb',
+'Tbdz Tdth Gaj- Nigb Enjh Tafb Btu- Etj- Raus Ecj-',
+'Naus Mklk Lvs- Niv- Eta- Dum- Mtuk Mvi- Gnq- Vsrz',
+'Tfaz Eajh Eauh Nta- Mnjh Nmn- Nqr- Nuq- Dtj- Mljh',
+'Gqrh Nhqs Eti- Iut- Isrb Nvu- Lsv- Etkh Nqis Lvjh',
+'Etah Etjh Eaj- Eqr- Otfh Ekxh Cmh- Clcb Eau- Eqi-',
+'Lus- Naus Mklk Gqr- Iat- Eta- Vir- Vlxh Dum- Nqr-',
+'Ujrb Hut- Pqcb Nkxw Djxs Dcds Ymts Kenk Krqb Atuk',
+'B R P Z K U L T A C'].map(x=>x.split(' '));
+const PAL={a:'#9fb8d8',b:'#2f6bff',c:'#4cc0ff',d:'#1c3f96',e:'#19c3a6',f:'#36a89a',g:'#45d16f',h:'#2f7d46',i:'#8a8f3a',j:'#ffd21a',k:'#ff9f1a',l:'#ff5a1f',m:'#e53935',n:'#ff6fa8',o:'#b46bff',p:'#5b2d8e',q:'#d3b98f',r:'#8d6a44',s:'#5a4632',t:'#dfe7f0',u:'#7c8795',v:'#3a4254',w:'#ffffff',x:'#222a3d'};
+const garpu='M82 36L112 14Q102 36 112 58Z',bundar='M82 32Q112 14 112 36Q112 58 82 40Z',sabit='M86 34Q104 22 106 6Q116 36 106 66Q104 50 86 38Z';
+const duri=Array.from({length:16},(_,i)=>{const a=i*Math.PI/8,p=(d,r)=>`${54+Math.cos(a+d)*r} ${36+Math.sin(a+d)*r}`;return`M${p(-.14,27)}L${p(0,38)}L${p(.14,27)}Z`}).join('');
+const lele='M6 40Q10 26 32 25Q62 26 94 34V42Q64 52 34 52Q10 52 6 40Z',tuna='M6 37Q24 18 52 20Q76 24 90 34V40Q74 52 50 54Q24 54 6 37Z';
+const pedang='M14 37Q30 20 56 22Q78 26 92 35V40Q76 50 52 52Q30 52 14 37Z',cuda='M4 40L24 31Q60 24 98 33V40Q64 50 28 46Z';
+// [sirip belakang, badan, mata x, y, r, sirip depan, garis, tambahan]
+const BENTUK={
+N:[[bundar,'M34 22L40 6L48 16L56 4L62 17L72 10L76 26Z','M58 52L74 64L78 48Z'],'M8 38Q22 14 50 17T86 32V42Q68 58 46 57T8 38Z',24,32,6,'M40 40q16-2 16 12q-12 0-16-12z','M9 41q6 4 12 1M34 25q8 13 0 26'],
+G:[[bundar,'M36 16Q60-2 82 28Z','M44 58Q66 76 82 42Z'],'M8 40L20 30Q34 8 56 12Q80 18 86 36Q78 60 52 61Q28 62 16 48Q6 46 8 40Z',27,30,5.5,'M42 40q15-2 14 13q-12 0-14-13z','M8 42q8 1 13-3M36 22q8 14 0 30M36 54Q44 70 76 70'],
+D:[['M84 30L108 20Q100 36 108 52L84 42Z','M38 12Q70-12 88 32Z','M40 60Q70 84 88 40Z'],'M12 36Q24 32 30 22Q46 4 66 10Q86 20 88 36Q86 54 66 62Q46 68 30 50Q24 40 12 36Z',33,30,5,'M46 38q14-2 12 12q-11-1-12-12z','M13 38q5 2 9 0M42 22q8 14 0 30'],
+M:[[garpu,'M40 20Q60 4 76 24Z','M60 52l14 12 4-18z'],'M8 38Q20 16 48 16Q72 18 86 32V42Q70 56 44 55Q20 54 8 38Z',24,31,5.5,'M40 40q14 0 15 12q-12 0-15-12z','M11 42q-7 5-5 13M17 45q-3 8 2 13M34 24q7 12 0 26'],
+L:[['M88 34Q116 22 114 38Q116 54 88 42Z','M44 28Q66 14 92 34Z','M52 48Q72 64 92 42Z'],lele,20,35,3.8,'M34 42q14 0 14 11q-11-1-14-11z','M7 42q8 3 15 1M10 36Q0 26 2 10M14 33Q20 18 36 12M9 45Q-3 54 2 68M14 48Q16 62 32 68'],
+I:[['M90 37L116 16Q106 37 116 60Z','M36 28L48 2L58 28Z','M52 48Q72 64 90 42Z'],lele,20,36,4,'M34 42q14 0 14 12q-11-1-14-12z','M7 42q8 3 14 0M9 38L0 28M9 45L1 56M32 31q5 9 0 18'],
+A:[['M92 28Q118 22 116 38Q116 52 92 48Z','M62 28Q86 8 98 30Z','M52 50Q80 72 98 44Z'],'M6 30L14 24Q50 22 96 28V48Q70 56 40 54Q18 50 6 30Z',24,32,5,'M34 44q4 18 18 22q0-14-8-22z','M7 31Q20 36 22 48M8 28q-8-6-6-16M13 25q-2-10 5-16'],
+T:[[sabit,'M42 23Q52 4 60 8L62 22Z','M56 50q4 14 12 14l1-16z','M68 24l4-9 4 10zM77 28l5-7 2 9zM68 50l4 9 4-10z'],tuna,21,33,5,'M34 38q20-2 32 14q-22 0-32-14z','M8 40q6 3 13 1M31 27q7 11 0 22'],
+Z:[[sabit,'M30 28Q32-12 50 4Q70 6 84 32Z','M50 50l6 14 10-16z'],pedang,32,33,4.5,'M42 40q16 0 24 14q-18-2-24-14z','M40 28q6 10 0 20','<path d="M20 33L-9 29L19 40Z" fill="#3a4254" stroke="#0a1538" stroke-width="2"/>'],
+X:[[sabit,'M42 24Q46 0 60 6L60 24Z','M56 49l4 13 10-15z'],pedang,32,33,5,'M40 40q14 2 20 18q-16-4-20-18z','M40 28q6 10 0 20','<path d="M22 34L-10 36L19 39Z" fill="#7c8795" stroke="#0a1538" stroke-width="2"/>'],
+H:[['M86 36L116 8Q104 32 108 38L112 56L86 42Z','M44 24L62 0Q60 16 72 28Z','M38 46L46 70L62 48Z'],'M4 38Q20 24 48 22Q72 24 90 36V42Q68 52 42 52Q20 52 4 38Z',21,34,3.5,'','M34 32q-4 8 0 14M40 32q-4 8 0 14M46 32q-4 8 0 14M10 43q10 5 20 1','<path d="M13 44l2 4 2-3 3 4 2-4 3 4 2-4" fill="#fff"/>'],
+P:[['M74 32Q100 32 118 14Q106 40 76 42Z'],'M10 36Q30 30 44 4Q60 24 76 30Q86 36 76 42Q60 48 44 68Q30 42 10 36Z',27,30,3.5,'','M32 36H70M44 14Q48 30 58 34M44 58Q48 42 58 38','<circle cx="27" cy="42" r="3.5" fill="#fff" stroke="#0a1538" stroke-width="2"/><circle cx="26" cy="42" r="1.8" fill="#0a1538"/>'],
+B:[['M26 26Q50 24 64 44Q74 50 84 38Q96 24 116 28Q98 34 90 46Z'],'M8 34Q14 22 28 26Q46 32 58 46Q70 58 86 44Q98 32 116 28Q104 40 92 56Q74 74 54 58Q40 42 26 44Q10 48 8 34Z',18,33,3.5,'M30 40q10 2 8 12q-8-2-8-12z','M9 38q6 3 12 1M27 28q5 8 0 15'],
+S:[['M20 18L16-4L32 14ZM34 16L52 0L44 24Z','M70 26L72 6L82 16L90 2L94 20Z','M104 40L120 24L116 60Z'],'M6 30Q10 10 30 14Q46 18 48 34Q52 50 62 46Q70 42 70 30Q74 12 90 16Q108 22 110 42L102 50Q96 30 86 30Q80 32 82 44Q80 66 60 66Q38 66 34 46Q32 40 22 46Q8 48 6 30Z',22,26,6,'','M34 26q6 6 4 14','<path d="M8 36h9l3 8 4-7 4 8 4-7 6 0Q24 52 10 42Z" fill="#fff" stroke="#0a1538" stroke-width="2"/>'],
+J:[[bundar,'M64 18L80 4L84 28Z'],'M8 30Q26 6 54 10Q84 16 92 36Q84 56 56 62Q28 66 12 56L36 44Z',40,26,5,'M52 40q16-2 14 14q-13-1-14-14z','M34 14Q26-10 8 4','<path d="M11 31l6 9 4-7 5 10 4-6 6 7M14 56l5-9 5 6 4-9 8 3" fill="none" stroke="#fff" stroke-width="3"/><circle cx="8" cy="5" r="6" fill="#fff27a" stroke="#0a1538" stroke-width="2"/>'],
+W:[['M42 40Q28 58 4 48Q20 72 54 46Z','M50 42Q46 62 20 66Q52 80 62 44Z','M60 44Q64 76 98 66Q76 66 74 42Z','M72 40Q88 58 118 44Q102 74 66 46Z'],'M34 34Q32 2 60 2Q88 2 86 34Q86 46 72 47H48Q34 46 34 34Z',48,28,6.5,'','M54 39q6 5 12 0','<circle cx="72" cy="28" r="6.5" fill="#fff" stroke="#0a1538" stroke-width="2"/><circle cx="71" cy="28" r="3.5" fill="#0a1538"/>'],
+U:[[duri,'M78 34L104 22V50L78 40Z'],'M26 36A28 28 0 1 1 82 36A28 28 0 1 1 26 36Z',42,27,7,'M54 40q14 0 12 13q-11-2-12-13z','M28 42a4 4 0 1 0 8 1'],
+K:[['M82 28Q112 14 110 38Q112 60 82 48Z','M30 18L36 2L46 14L56 2L62 16Q78 10 82 30Z','M54 56q14 16 26-8z'],'M6 32Q22 12 46 14Q70 16 86 30V46Q68 60 44 60Q22 60 10 48L24 42Z',27,27,5.5,'M40 38q18-2 16 16q-15 0-16-16z','M7 33L26 42L10 47M36 22q10 14 2 32'],
+R:[['M94 36L118 18Q108 36 118 54Z','M52 29L62 14L68 29Z','M70 45L78 58L84 44Z'],cuda,29,35,4,'M38 39q12 0 15 9q-11 0-15-9z','M5 41H28M36 32q4 7 0 13','<path d="M8 41l2 3 3-3 2 3 3-3 3 3 3-3" fill="#fff"/>'],
+O:[['M94 36L116 22Q108 36 116 50Z','M70 30L80 18L86 31Z'],cuda,29,35,4.5,'M38 39q12 0 15 9q-11 0-15-9z','M36 32q4 7 0 13','<path d="M20 42L-10 46L24 45Z" fill="#e53935" stroke="#0a1538" stroke-width="1.5"/>'],
+C:[['M66 32Q96-12 116 6Q104 20 118 30Q104 38 120 50Q106 58 112 74Q84 72 66 42Z','M36 28Q52-10 86 2Q72 14 78 32Z','M38 46Q48 78 88 70Q70 60 74 42Z'],'M14 36Q28 22 48 25Q66 28 74 36Q62 48 46 48Q28 50 14 36Z',26,34,4.5,'M40 38q14-2 13 11q-11-2-13-11z','M15 37q5 2 9 0M32 46q-6 14 4 22'],
+V:[['M92 32Q118 20 116 38Q118 56 92 46Z','M34 27Q66 8 96 32Z','M56 50Q76 66 96 42Z'],'M6 40Q14 27 34 26Q68 25 96 32V46Q68 54 36 53Q16 52 6 40Z',19,35,4.5,'M34 40q14 0 14 12q-10-1-14-12z','M7 42q10 4 20-1M31 29q6 11 0 22'],
+F:[['M30 48Q60 82 112 54L104 46Z','M58 20L68 6L72 26Z'],'M6 42Q16 32 28 28Q40 4 58 18Q78 30 116 52Q92 56 74 54Q40 60 22 52Q10 50 6 42Z',22,39,4.5,'M36 40q14 0 13 11q-10-1-13-11z','M8 45q7 3 13 1M34 27q7 13 0 26'],
+E:[['M84 36L112 18Q102 36 112 54Z','M46 28l10-14 9 16z','M60 46l10 12 7-14z'],'M12 37Q30 22 56 26Q74 29 88 34V39Q70 49 50 49Q28 49 12 37Z',25,35,4.8,'M38 39q11 0 13 8q-10 1-13-8z','M13 39q4 2 8 0M34 29q5 8 0 17'],
+Y:[[bundar,'M30 30L20-4L38 18L46-10L54 18L72-6L68 24L94 6L80 36Z','M40 44L12 66L36 60L36 78L50 60L66 76L60 46Z'],'M10 36Q26 20 48 22Q70 24 86 34V42Q68 54 46 52Q24 52 10 36Z',24,32,5,'','M11 39q6 3 11 0M18 24L12 12M28 22L28 8']};
+
+let noSvg=0;
+function gambarIkan(kode,n){
+  const[b,cw,cs,pola]=kode,[blk,badan,mx,my,mr,depan,garis,tambah='']=BENTUK[b];
+  const c=PAL[cw],f=PAL[cs],id='ik'+noSvg++;
+  const o='stroke="#0a1538" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"';
+  const jalur=(d,isi)=>d?`<path d="${d}" fill="${isi}" ${o}/>`:'';
+  const coret=(d,w,l)=>`<path d="${d}" fill="none" stroke="${w}" stroke-width="${l}" stroke-linecap="round"/>`;
+  const titik=(a,r,w)=>a.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${w}"/>`).join('');
+  const kilap=(x,y)=>`<path d="M${x} ${y-6}l2 4 4 2-4 2-2 4-2-4-4-2 4-2z" fill="#fff"/>`;
+  let h='';
+  if(n===15){
+    h=[...blk,badan].map(d=>`<path d="${d}" fill="#0a1538" fill-opacity=".5" stroke="#fff" stroke-width="2" stroke-dasharray="5 4"/>`).join('')+'<text x="52" y="46" font-size="28" fill="#ffd21a" text-anchor="middle">?</text>';
   }else{
-    h=j(x.includes('w')?'M78 36Q108-4 118 6Q102 28 104 36Q102 46 118 66Q100 68 78 40z':'M78 38l28-20q-9 20 0 40z',f)
-      +j(x.includes('l')?'M32 24Q54-14 86 32z':'M42 22q16-19 32 2z',f)
-      +j('M8 38Q20 16 50 17T88 38Q70 58 46 58T8 38z',c)
-      +'<path d="M14 43Q46 56 80 44Q66 56 46 56T14 43z" fill="#fff" opacity=".7"/>'
-      +j('M50 42q17-4 19 11q-13 2-19-11z',f)+mata(27,33)+`<path d="M10 43q7 4 12 0" fill="none" ${o}/>`;
-    if(x.includes('g'))h+=`<path d="M50 23q8 8 2 16M66 26q6 8 0 17" fill="none" stroke="${f}" stroke-width="5" stroke-linecap="round"/>`;
-    if(x.includes('b'))h+=[[48,27],[62,31],[72,42],[55,38]].map(([a,b])=>`<circle cx="${a}" cy="${b}" r="3.5" fill="${f}"/>`).join('');
-    if(x.includes('h'))h+=j('M30 22L18 0l22 18z','#fff');
-    if(x.includes('m'))h+=j('M24 21l-5-19 12 9 7-13 7 13 11-8-5 19z','#ffd21a');
-    if(x.includes('p'))h+=j('M13 33L-1 27l12 13z',f);
-    if(x.includes('k'))h+=bintang(96,8)+bintang(8,10)+bintang(90,64);
-    if(x.includes('r'))h+='<path d="M24 12Q56-12 90 10M90 10l1-13M90 10l-13-1" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>';
+    const deret=(mulai,akhir,l)=>Array.from({length:Math.floor((akhir-mulai)/l)+1},(_,i)=>mulai+i*l);
+    const corak={
+      s:()=>[40,54,68,81].map(x=>coret(`M${x} 0q-9 36 0 74`,f,5.5)).join(''),
+      b:()=>titik([[40,27],[52,41],[66,30],[74,45],[36,47],[58,21],[82,36],[50,54],[64,53],[46,34]],3,f),
+      h:()=>coret('M0 37Q60 31 120 38',f,5),
+      k:()=>deret(36,86,9).map((x,i)=>coret(deret(12+i%2*4,62,8).map(y=>`M${x} ${y}q6 4 0 8`).join(''),'#0a153866',1.4)).join(''),
+      w:()=>[34,57,79].map(x=>coret(`M${x} 0q-8 36 0 74`,'#0a1538',11)+coret(`M${x} 0q-8 36 0 74`,'#fff',7)).join(''),
+      p:()=>[[40,24,15,11],[64,46,14,10],[84,31,9,9]].map(([x,y,a,d])=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${d}" fill="${f}"/>`).join(''),
+      z:()=>deret(38,86,9).map(x=>coret(`M${x} 12q7 5 0 10t0 10`,f,3)).join(''),
+      t:()=>titik([[28,21]],9,'#e53935'),
+      e:()=>titik([[44,49],[58,49],[72,49],[86,50]],4.5,'#fff')+titik([[44,49],[58,49],[72,49],[86,50]],2.5,'#0a1538')
+    }[pola];
+    h=(n<2?'<ellipse cx="58" cy="36" rx="66" ry="44" fill="#fff" opacity=".14"/>':'')
+      +`<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${f}"/><stop offset=".42" stop-color="${c}"/><stop offset="1" stop-color="#f4fbff"/></linearGradient><clipPath id="${id}c"><path d="${badan}"/></clipPath></defs>`
+      +blk.map(d=>jalur(d,f)).join('')+jalur(badan,`url(#${id})`)
+      +`<g clip-path="url(#${id}c)">${corak?corak():''}<ellipse cx="42" cy="25" rx="20" ry="4" fill="#fff" opacity=".4"/></g>`
+      +`<path d="${badan}" fill="none" ${o}/>`+coret(garis,'#0a1538',1.8)+jalur(depan,f)+tambah
+      +`<circle cx="${mx}" cy="${my}" r="${mr}" fill="#fff" ${o}/>`+titik([[mx-mr*.2,my]],mr*.6,'#0a1538')+titik([[mx-mr*.35,my-mr*.25]],mr*.22,'#fff');
+    if(n===2)h+=`<path transform="translate(${mx+12} ${Math.max(4,my-24)})" d="M-12 8l-3-17 9 8 6-13 6 13 9-8-3 17z" fill="#ffd21a" ${o}/>`;
+    if(n<6)h+=kilap(100,0)+kilap(2,10)+kilap(94,70);
+    if(n===14)h+=coret('M24 4Q56-18 90 2M90 2l1-12M90 2l-12-1','#fff',4);
   }
-  return `<svg viewBox="-8 -16 136 100" aria-hidden="true"><g transform="translate(60 36) scale(${u*px} ${u*py}) translate(-60 -36)">${h}</g></svg>`;
+  const u=Math.max(.68,TINGKAT[n][6]);
+  return`<svg viewBox="-12 -14 140 100" aria-hidden="true"><g transform="translate(60 36) scale(${u}) translate(-60 -36)">${h}</g></svg>`;
 }
+function ikanKe(d,i){const n=TINGKAT.indexOf(d);return gambarIkan(KODE[n][i],n)}
 
 // 10 ikan per peringkat
 const NAMA=["Naga Palung,Ular Badai,Taring Jurang,Raja Abyss,Naga Karang,Belut Purba,Penjaga Palung,Naga Ombak,Hantu Samudra,Leviathan Nusantara", "Arwana Langit,Pari Bulan,Koi Naga,Duyung Perak,Pelangi Gaib,Mas Rembulan,Belida Bayangan,Louhan Keramat,Cupang Phoenix,Patin Kabut", "Raja Tuna,Arwana Mahkota,Kaisar Koi,Sultan Marlin,Raja Kerapu,Ratu Kakap,Kaisar Toman,Raja Tapah,Sultan Louhan,Maharaja Pari", "Marlin Biru,Marlin Hitam,Layaran,Ikan Pedang,Tuna Sirip Biru,Arapaima,Tapah Raksasa,GT Monster,Wahoo,Barakuda Raja", "Arwana Super Red,Arwana Golden,Koi Tancho,Louhan Mutiara,Semah,Jurung,Pelangi Papua,Botia,Cupang Galaxy,Diskus Safir", "Tuna Sirip Kuning,Kerapu Bebek,Kerapu Sunu,Bawal Bintang,Kakap Merah,Tenggiri,Sidat,Salmon,Haruan Emas,Kobia", "Patin Jumbo,Lele Raksasa,Mas Babon,Nila Monster,Toman Jumbo,Baung Jumbo,Gurame Babon,Bawal Jumbo,Hampala Jumbo,Kakap Putih Jumbo", "Gurame,Baung,Hampala,Betutu,Kakap Putih,Toman,Gabus,Bawal Putih,Patin,Kerapu Macan", "Tongkol,Cakalang,Kuwe,Baronang,Kurisi,Talang-talang,Layur,Senangin,Alu-alu,Ekor Kuning", "Nila,Ikan Mas,Lele,Mujair,Bandeng,Bawal Tawar,Tawes,Nilem,Tambakan,Gabus Rawa", "Kembung,Selar,Belanak,Kapas-kapas,Biji Nangka,Swanggi,Samge,Gulamah,Peperek,Kuniran", "Sepat,Betok,Wader,Keting,Sapu-sapu,Mujair Kampung,Lele Kampung,Beunteur,Nila Kampung,Sembilang", "Teri,Wader Pari,Seluang,Cere,Julung-julung,Rasbora,Cupang Sawah,Gupi,Bilih,Impun", "Anak Lele,Anak Nila,Anak Mas,Anak Gurame,Anak Patin,Nener Bandeng,Anak Gabus,Anak Toman,Anak Bawal,Anak Kakap", "Buntal,Anak Hiu,Pari Muda,Ikan Badut,Kepe-kepe,Injel Enam Garis,Lepu Ayam,Ikan Kakatua,Kerapu Bertelur,Arwana Muda", "Si Licin,Pemutus Senar,Bayangan Hitam,Si Gesit,Tukang PHP,Pencuri Umpan,Hantu Kolam,Jago Kabur,Raja Lolos,Mantan Terindah"].map(x=>x.split(','));
-const WARNA=[0,['#ff7a59','#d9381e'],['#ffd23f','#e08a00'],['#5ed17a','#1d8a44'],['#3cc8d8','#12748c'],['#5b8cff','#2747b8'],['#b47cff','#6b2fc0'],['#ff7fbf','#c92a7c'],['#c8d2de','#66768c'],['#c9955f','#6e4a2a']];
-const BENTUK=[[1,1],[1.08,.82],[.92,1.14],[1.1,1],[.9,.92],[1.02,1.18],[1.12,.74],[.96,1.06],[.84,1.12],[1.06,.9]];
-function ikanKe(d,i){
-  const v=[...d];
-  if(i)[v[4],v[5]]=WARNA[i];
-  if(v[7]!=='L'&&v[7]!=='X')v[7]+=['','g','b'][i%3];
-  return gambarIkan(v,BENTUK[i]);
-}
 let pilih=0,dapat={};
 function isi(n){
   pilih=n;const d=TINGKAT[n];
