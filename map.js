@@ -47,13 +47,70 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
   // pohon, batu, rumah
   const halang=[[-8,-8,3.2]],palem=peta==='ampat'||peta==='bunaken';
   if(peta!=='toba'){balok(5,2.6,4,0xf3d9a4,-8,1.8,-8);bentuk(new T.ConeGeometry(4.2,2.4,4),0xd9342b,-8,4.3,-8).rotation.y=Math.PI/4;balok(1.1,1.7,.1,0x6e4421,-8,1.35,-5.95);}
+  // pohon: tiap jenis digabung jadi satu bentuk supaya tetap ringan
+  const gabung=bagian=>{
+    const P=[],N=[],W=[],G=[],c=new T.Color();
+    bagian.forEach(([geo,warna,tanpaTepi])=>{
+      const g=geo.index?geo.toNonIndexed():geo;g.computeBoundingBox();c.set(warna);
+      const p=g.attributes.position,n=g.attributes.normal,u=g.boundingBox.getSize(new T.Vector3()),o=g.boundingBox.getCenter(new T.Vector3());
+      for(let i=0;i<p.count;i++){
+        const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+        P.push(x,y,z);N.push(n.getX(i),n.getY(i),n.getZ(i));W.push(c.r,c.g,c.b);
+        if(!tanpaTepi)G.push(o.x+(x-o.x)*(1+.11/Math.max(u.x,.5)),o.y+(y-o.y)*(1+.11/Math.max(u.y,.5)),o.z+(z-o.z)*(1+.11/Math.max(u.z,.5)));
+      }
+    });
+    const buat=d=>{const g=new T.BufferGeometry();for(const k in d)g.setAttribute(k,new T.Float32BufferAttribute(d[k],3));return g};
+    return[buat({position:P,normal:N,color:W}),buat({position:G})];
+  };
+  const taruh=(g,x,y,z)=>{g.translate(x,y,z);return g};
+  const batang=(a,b,h,x,y,z)=>taruh(new T.CylinderGeometry(a,b,h,8),x,y,z);
+  const gumpal=(r,x,y,z,d=1)=>taruh(new T.IcosahedronGeometry(r,d),x,y,z);
+  const pinus=()=>[[batang(.18,.32,1.8,0,.9,0),0x7a4a22],...[[1.75,1.9,0x146338],[1.45,2.65,0x1d8246],[1.12,3.35,0x2a9f53],[.75,4,0x43bb62]].map(([r,y,c])=>{
+    let g=new T.ConeGeometry(r,1.35,14);const p=g.attributes.position;
+    for(let i=0;i<p.count;i++)if(p.getY(i)<0){const k=Math.round(Math.atan2(p.getX(i),p.getZ(i))/(Math.PI/7))&1?.72:1.1;p.setX(i,p.getX(i)*k);p.setZ(i,p.getZ(i)*k)}
+    g=g.toNonIndexed();g.computeVertexNormals();return[taruh(g,0,y,0),c];
+  })];
+  const rimbun=bunga=>{
+    const dahan=batang(.1,.15,1.2,0,.5,0);dahan.rotateZ(-.8);
+    const b=[[batang(.2,.36,2.2,0,1.1,0),0x86552c],[taruh(dahan,0,1.5,0),0x86552c]];
+    [[0,3.2,0,1.25,0x2f9e47],[.95,2.8,.2,.85,0x23863c],[-.9,2.85,-.1,.9,0x3cb04f],[.1,2.8,.9,.8,0x48bc55],[-.1,2.9,-.9,.8,0x2a9343],[.2,4.05,.1,.75,0x63cc5c]].forEach(([x,y,z,r,c])=>b.push([gumpal(r,x,y,z),c]));
+    if(bunga)for(let i=0;i<30;i++){const a=i*2.4,h=-.6+i/30*1.6,r=Math.sqrt(1-h*h*.6)*1.55;b.push([gumpal(.15,Math.cos(a)*r,3.2+h*.9,Math.sin(a)*r,0),i%3?bunga:0xffd93d])}
+    return b;
+  };
+  const palma=()=>{
+    const b=[];
+    for(let i=0;i<9;i++){const u=i/8,g=batang(.2-u*.07,.25-u*.07,.5,0,0,0);g.rotateZ(-u*.45);b.push([taruh(g,u*u*.9,.25+i*.45,0),i%2?0x9a6a38:0x7f522a])}
+    for(let k=0;k<8;k++){
+      const v=[],p=i=>{const u=i/8,x=u*2.7,y=Math.sin(u*2.5)*.75-u*u*1.2,w=.5*Math.sin(Math.PI*Math.min(.96,u+.08))*(i&1?1:.55);return[new T.Vector3(x,y,0),new T.Vector3(x,y-.14,w),new T.Vector3(x,y-.14,-w)]};
+      for(let i=0;i<8;i++){const[a,l,r]=p(i),[d,l2,r2]=p(i+1);v.push(a,l,d,l,l2,d,a,d,r,r,d,r2)}
+      const g=new T.BufferGeometry().setFromPoints(v);g.computeVertexNormals();g.rotateY(k*Math.PI/4+.2);
+      b.push([taruh(g,.95,4.15+(k&1)*.1,0),k&1?0x35b357:0x218c40,1]);
+    }
+    [[1.15,0],[.8,.2],[.85,-.2]].forEach(([x,z])=>b.push([gumpal(.2,x,3.95,z),0x6b4423]));
+    return b;
+  };
+  const ASLI={pinus:gabung(pinus()),rimbun:gabung(rimbun()),bunga:gabung(rimbun(peta==='bunaken'?0xff6f91:0xe8382f)),palem:gabung(palma()),
+    semak:gabung([[gumpal(.6,0,.35,0),0x2f9e47],[gumpal(.45,.55,.25,.1),0x48bc55],[gumpal(.4,-.5,.22,-.1),0x23863c]])};
+  const kulit=new T.MeshToonMaterial({vertexColors:true,side:T.DoubleSide}),tepi=new T.MeshBasicMaterial({color:0x0d2a33,side:T.BackSide});
+  const bayang=new T.CircleGeometry(1.5,16),gelap=new T.MeshBasicMaterial({color:0,transparent:true,opacity:.2,depthWrite:false});
+  const goyang=[],JENIS={toba:['pinus','pinus','rimbun'],ampat:['palem','palem','rimbun'],bunaken:['palem','bunga','palem'],musi:['rimbun','bunga','palem']}[peta];
+  function tanam(jenis,x,y,z,u,dekat=true){
+    const g=new T.Group(),[isi,luar]=ASLI[jenis];
+    g.add(new T.Mesh(isi,kulit));g.position.set(x,y,z);g.scale.setScalar(u);g.rotation.y=acak()*6.3;S.add(g);
+    if(!dekat)return;
+    g.add(new T.Mesh(luar,tepi));
+    const b=new T.Mesh(bayang,gelap);b.rotation.x=-Math.PI/2;b.position.set(x,y+.04,z);b.scale.setScalar(u*(jenis==='semak'?.5:1));S.add(b);
+    goyang.push([g,x+z]);
+  }
   for(let i=0;i<46;i++){
     const a=acak()*7,r=7+acak()*11.5,x=Math.cos(a)*r,z=Math.sin(a)*r;
     if(Math.abs(z)<3||(Math.abs(x)<3&&z<0)||Math.hypot(x+8,z+8)<5||(peta==='toba'&&(Math.hypot(x-9,z+9)<5||Math.hypot(x+4,z+4)<2||Math.hypot(x-4.5,z+3)<2.5)))continue;
     halang.push([x,z,.6]);
-    silinder(.22,.34,palem?3.4:1.4,0x8a5a2b,x,palem?2.1:1.1,z);
-    if(palem)for(let j=0;j<6;j++){const d=new T.Group();d.position.set(x,3.9,z);d.rotation.y=j*1.05;S.add(d);const daun=bentuk(new T.ConeGeometry(.45,2.4,4),0x2da352,1.1,-.2,0,d);daun.rotation.z=-1.85;daun.scale.z=.2}
-    else for(let j=0;j<3;j++)bentuk(new T.ConeGeometry(1.5-j*.35,1.4,8),j%2?0x2da352:0x1f8a46,x,2.2+j*.75,z);
+    tanam(JENIS[i%3],x,.5,z,.85+acak()*.35);
+  }
+  for(let i=0;i<40;i++){const a=acak()*7,r=6+acak()*13,x=Math.cos(a)*r,z=Math.sin(a)*r;
+    if(Math.abs(z)<2.5||(Math.abs(x)<2.5&&z<0)||Math.hypot(x-9,z+9)<4||Math.hypot(x-4.5,z+3)<2.5||Math.hypot(x+4,z+4)<2||halang.some(([hx,hz,hr])=>Math.hypot(x-hx,z-hz)<hr+.8))continue;
+    tanam('semak',x,.5,z,.5+acak()*.4);
   }
   for(let i=0;i<30;i++){const a=acak()*7;bentuk(new T.DodecahedronGeometry(.3+acak()*.5),0x8d9bb0,Math.cos(a)*21.5,.3,Math.sin(a)*21.5)}
 
@@ -128,6 +185,7 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
     const kabut=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.35,depthWrite:false});
     for(let i=0;i<10;i++){const a=-3+i*.33,o=bola(1,0xffffff,Math.cos(a)*55,.8,Math.sin(a)*55);o.material=kabut;o.scale.set(7,1,7)}
 
+    for(let i=0;i<70;i++){const a=acak()*6.283,f=.1+acak()*.8,r=(59+7*f)*.995;tanam('pinus',Math.cos(a)*r,H(a)*(.45+.55*f)-.3,Math.sin(a)*r,.8+acak()*.5,false)}
     animasi.push((t,dt)=>{
       deras.offset.y+=dt*.9;
       kapal.forEach((g,i)=>{const a=i*2.1+t*.06,r=35+i*4;g.position.set(Math.cos(a)*r,Math.sin(t*2+i)*.08,Math.sin(a)*r);g.rotation.y=-a-Math.PI/2});
@@ -136,7 +194,7 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
     });
   }
   if(peta==='ampat')for(let i=0;i<22;i++){const a=acak()*7,r=34+acak()*24,x=Math.cos(a)*r,z=Math.min(Math.sin(a)*r,12),s=2+acak()*3;
-    bola(s,0x8d9bb0,x,0,z).scale.y=1.6;bola(s*.85,0x2f9a4a,x,s*1.25,z).scale.y=.6}
+    bola(s,0x8d9bb0,x,0,z).scale.y=1.6;bola(s*.85,0x2f9a4a,x,s*1.25,z).scale.y=.6;tanam(i%2?'rimbun':'palem',x,s*1.6,z,s*.3,false)}
   if(peta==='bunaken')for(let i=0;i<110;i++){const a=acak()*7,r=23.5+acak()*6,c=[0xff6f91,0xff9f43,0xb36bff,0xffd93d][i%4];
     bentuk(new T.ConeGeometry(.25+acak()*.3,.8,5),c,Math.cos(a)*r,.15,Math.sin(a)*r)}
   if(peta==='musi'){
@@ -232,6 +290,7 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
     for(let i=0;i<v.count;i++)v.setZ(i,.1*Math.sin(v.getX(i)*.6+t*1.4)+.08*Math.sin(v.getY(i)*.8+t));
     v.needsUpdate=true;
     animasi.forEach(f=>f(t,dt));
+    goyang.forEach(([o,f])=>{o.rotation.z=Math.sin(t*1.4+f)*.03;o.rotation.x=Math.sin(t*1.1+f)*.02});
     const sx=Math.sin(yaw),sz=Math.cos(yaw),h=Math.cos(tilt)*jarak;
     C.position.set(pos.x+sx*h,pos.y+Math.sin(tilt)*jarak,pos.z+sz*h);C.lookAt(pos.x-sx*3,pos.y+2,pos.z-sz*3);
     R.render(S,C);
