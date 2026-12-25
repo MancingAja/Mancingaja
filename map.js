@@ -203,6 +203,50 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
     for(let x=-42;x<=42;x+=12)silinder(.8,.8,4,0xbfc5d0,x,2,-42);
   }
 
+  // rumput: tanah bercorak + jumbai 3D yang bergoyang dan rebah saat diinjak
+  const angin={value:0},injak={value:new T.Vector3()};
+  {
+    const dasar=new T.Color(M.tanah),nada=l=>'#'+dasar.clone().offsetHSL(0,0,l).getHexString();
+    const c=document.createElement('canvas');c.width=c.height=1024;const g=c.getContext('2d');
+    g.fillStyle=nada(0);g.fillRect(0,0,1024,1024);g.globalAlpha=.3;
+    for(let i=0;i<260;i++){g.fillStyle=nada(i%2?.09:-.08);g.beginPath();g.ellipse(acak()*1024,acak()*1024,20+acak()*60,14+acak()*40,acak()*3,0,7);g.fill()}
+    g.globalAlpha=.7;g.lineWidth=3;
+    for(let i=0;i<4000;i++){const x=acak()*1024,y=acak()*1024;g.strokeStyle=nada(i%3?.1:-.1);g.beginPath();g.moveTo(x-5,y-8);g.lineTo(x,y);g.lineTo(x+5,y-10);g.stroke()}
+    const lantai=new T.Mesh(new T.CircleGeometry(19.5,64),new T.MeshToonMaterial({map:new T.CanvasTexture(c)}));
+    lantai.rotation.x=-Math.PI/2;lantai.position.y=.502;S.add(lantai);
+
+    const v=[],w=[],bawah=dasar.clone().multiplyScalar(.85),atas=dasar.clone().offsetHSL(.02,.05,.17);
+    for(let i=0;i<5;i++){
+      const a=i*1.26,x=Math.cos(a),z=Math.sin(a),h=.36+i%3*.09,px=-z*.05,pz=x*.05;
+      v.push(x*.06-px,0,z*.06-pz,x*.06+px,0,z*.06+pz,x*.22,h,z*.22);
+      [bawah,bawah,atas].forEach(k=>w.push(k.r,k.g,k.b));
+    }
+    const jumbai=new T.BufferGeometry();
+    jumbai.setAttribute('position',new T.Float32BufferAttribute(v,3));jumbai.setAttribute('color',new T.Float32BufferAttribute(w,3));
+    const daun=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide});
+    daun.onBeforeCompile=sh=>{
+      sh.uniforms.angin=angin;sh.uniforms.injak=injak;
+      sh.vertexShader='uniform float angin;uniform vec3 injak;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+        vec3 asal=instanceMatrix[3].xyz;
+        transformed.x+=sin(angin*2.+asal.x*.6+asal.z*.8)*position.y*position.y*.45;
+        transformed.y*=1.-.7*max(0.,1.-distance(asal.xz,injak.xz)/1.1);`);
+    };
+    const tertutup=(x,z)=>Math.hypot(x+8,z+8)<3.4||(peta==='toba'&&(Math.abs(z)<.9||(Math.abs(x)<.9&&z<0)||Math.hypot(x-9,z+9)<3.4||Math.hypot(x+4,z+4)<1.4));
+    const o=new T.Object3D(),k=new T.Color();
+    const sebar=(geo,bahan,jumlah,tinggi,ukuran,warna)=>{
+      const isi=new T.InstancedMesh(geo,bahan,jumlah);isi.frustumCulled=false;
+      for(let i=0;i<jumlah;){
+        const a=acak()*6.283,r=Math.sqrt(acak())*19.3,x=Math.cos(a)*r,z=Math.sin(a)*r;
+        if(tertutup(x,z))continue;
+        o.position.set(x,tinggi,z);o.rotation.y=acak()*6.3;o.scale.setScalar(ukuran+acak()*.7);o.updateMatrix();
+        isi.setMatrixAt(i,o.matrix);isi.setColorAt(i,warna(i));i++;
+      }
+      S.add(isi);
+    };
+    sebar(jumbai,daun,atur.hemat?800:2400,.5,.7,i=>{const l=.9+acak()*.25;return i%9?k.setRGB(l,l,l):k.setRGB(1.25,1.12,.65)});
+    if(peta!=='toba')sebar(new T.OctahedronGeometry(.09),new T.MeshBasicMaterial(),140,.76,.6,i=>k.set([0xffffff,0xffd93d,0xff8fc0,0xc9a0ff][i%4]));
+  }
+
   // pemain
   const WARNA=[0xff7a1a,0x2f86eb,0x2aa84a,0xe0409a,0x8b5cf6,0xe53935];
   const hitam=new T.MeshBasicMaterial({color:0x0a1538});
@@ -290,6 +334,7 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
     for(let i=0;i<v.count;i++)v.setZ(i,.1*Math.sin(v.getX(i)*.6+t*1.4)+.08*Math.sin(v.getY(i)*.8+t));
     v.needsUpdate=true;
     animasi.forEach(f=>f(t,dt));
+    angin.value=t;injak.value.copy(pos);
     goyang.forEach(([o,f])=>{o.rotation.z=Math.sin(t*1.4+f)*.03;o.rotation.x=Math.sin(t*1.1+f)*.02});
     const sx=Math.sin(yaw),sz=Math.cos(yaw),h=Math.cos(tilt)*jarak;
     C.position.set(pos.x+sx*h,pos.y+Math.sin(tilt)*jarak,pos.z+sz*h);C.lookAt(pos.x-sx*3,pos.y+2,pos.z-sz*3);
