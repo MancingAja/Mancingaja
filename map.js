@@ -187,6 +187,22 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
   joy.onpointerdown=e=>{jari=e.pointerId;joy.setPointerCapture(jari);geser(e)};
   joy.onpointermove=e=>{if(e.pointerId===jari)geser(e)};
   joy.onpointerup=joy.onpointercancel=()=>{jari=null;jx=jz=0;knob.style.translate='0 0'};
+
+  // kamera: geser untuk memutar, cubit atau scroll untuk zoom
+  let yaw=0,tilt=.46,jarak=13.4;
+  const kv=R.domElement,sentuh=new Map(),jepit=(v,a,b)=>Math.min(b,Math.max(a,v));
+  const rentang=()=>{const[a,b]=[...sentuh.values()];return Math.hypot(a[0]-b[0],a[1]-b[1])};
+  kv.style.cursor='grab';
+  kv.onpointerdown=e=>{kv.setPointerCapture(e.pointerId);sentuh.set(e.pointerId,[e.clientX,e.clientY])};
+  kv.onpointermove=e=>{
+    const p=sentuh.get(e.pointerId);if(!p)return;
+    const dua=sentuh.size===2,lama=dua?rentang():0,dx=e.clientX-p[0],dy=e.clientY-p[1];
+    sentuh.set(e.pointerId,[e.clientX,e.clientY]);
+    if(dua)jarak=jepit(jarak*lama/Math.max(1,rentang()),7,22);
+    else if(sentuh.size===1){yaw-=dx*.006;tilt=jepit(tilt+dy*.004,.12,1.1)}
+  };
+  kv.onpointerup=kv.onpointercancel=e=>sentuh.delete(e.pointerId);
+  kv.onwheel=e=>{e.preventDefault();jarak=jepit(jarak+e.deltaY*.01,7,22)};
   const mancing=()=>toast('Mancing segera hadir');aksi.onclick=mancing;
   const turun=e=>{if(e.code.startsWith('Arrow'))e.preventDefault();tombol.add(e.code);if(e.code==='KeyE'&&!aksi.hidden)mancing()};
   const naik=e=>tombol.delete(e.code),lepas=()=>tombol.clear();
@@ -201,6 +217,7 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
     const dt=Math.min(jam.getDelta(),.05),ada=(...k)=>k.some(c=>tombol.has(c))?1:0;t+=dt;
     let x=jx+ada('KeyD','ArrowRight')-ada('KeyA','ArrowLeft'),z=jz+ada('KeyS','ArrowDown')-ada('KeyW','ArrowUp');
     const p=Math.hypot(x,z);if(p>1){x/=p;z/=p}
+    [x,z]=[x*Math.cos(yaw)+z*Math.sin(yaw),z*Math.cos(yaw)-x*Math.sin(yaw)];
     if(p>.1){
       if(boleh(pos.x+x*7*dt,pos.z))pos.x+=x*7*dt;
       if(boleh(pos.x,pos.z+z*7*dt))pos.z+=z*7*dt;
@@ -215,7 +232,8 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
     for(let i=0;i<v.count;i++)v.setZ(i,.1*Math.sin(v.getX(i)*.6+t*1.4)+.08*Math.sin(v.getY(i)*.8+t));
     v.needsUpdate=true;
     animasi.forEach(f=>f(t,dt));
-    C.position.set(pos.x,pos.y+6,pos.z+12);C.lookAt(pos.x,pos.y+2,pos.z-3);
+    const sx=Math.sin(yaw),sz=Math.cos(yaw),h=Math.cos(tilt)*jarak;
+    C.position.set(pos.x+sx*h,pos.y+Math.sin(tilt)*jarak,pos.z+sz*h);C.lookAt(pos.x-sx*3,pos.y+2,pos.z-sz*3);
     R.render(S,C);
   })();
 
