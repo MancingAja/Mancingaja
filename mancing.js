@@ -4,7 +4,7 @@ const PELUANG=[.001,.005,.01,.05,.2,.8,2,6,12,18,22,20,10,5,3,.9339];
 (()=>{
 const css=document.createElement('style');
 css.textContent=`#peta .pesan{position:fixed;left:50%;top:36%;translate:-50%;font-size:28px;white-space:nowrap;pointer-events:none}
-#peta .bar{position:fixed;left:50%;translate:-50%;bottom:34px;width:min(40vw,320px);height:28px;border:3px solid #0a1538;border-radius:20px;background:#0a153899;overflow:hidden}
+#peta .bar{position:fixed;left:50%;translate:-50%;bottom:104px;width:min(40vw,320px);height:28px;border:3px solid #0a1538;border-radius:20px;background:#0a153899;overflow:hidden}
 #peta .bar i{display:block;height:100%;background:linear-gradient(#ffe638,#ff9a00)}
 #peta .hasil{position:fixed;left:50%;top:58px;translate:-50%;display:flex;align-items:center;gap:14px;white-space:nowrap;pointer-events:none;font-size:24px;text-shadow:-2px 0 #0a1538,2px 0 #0a1538,0 -2px #0a1538,0 3px #0a1538}
 #peta .hasil svg{width:96px;height:68px}
@@ -79,7 +79,11 @@ css.textContent+=`#peta .koin{margin-left:auto;font-weight:400;color:#ffdc2b}
 #peta .tasku li button{width:100%;padding:4px;font-size:14px;border-radius:12px;box-shadow:none}
 #peta .tasku li button[aria-pressed=true]{border-color:#ffdc2b;outline:3px solid #ffdc2b}
 #peta .tasku svg{display:block;width:100%;height:56px}
-#peta .tasku small{display:block;font-size:11px;color:#ffdc2b}`;
+#peta .tasku small{display:block;font-size:11px;color:#ffdc2b}
+#peta .tasku li{position:relative}
+#peta .tasku li button.aman{border-color:#ffdc2b}
+#peta .tasku li button.bintang{position:absolute;top:4px;right:4px;width:34px;height:34px;padding:0;font-size:20px;border-radius:50%;background:#0a1538;color:#ffdc2b;outline:none}
+#peta .tasku li button.bintang:focus-visible{outline:3px solid #fff}`;
 
 window.pasangPancing=({T,S,el,pemain,aksi})=>{
   el.insertAdjacentHTML('beforeend','<div class="pesan" aria-live="polite"></div><div class="bar" hidden><i></i></div><div class="hasil" aria-live="polite" hidden></div>');
@@ -105,21 +109,32 @@ window.pasangPancing=({T,S,el,pemain,aksi})=>{
   let milik={punya:[0],pakai:0},tanya=-1;
   try{const a=JSON.parse(localStorage.getItem('mancing-aja-joran'));if(a&&JORAN[a.pakai]&&Array.isArray(a.punya))milik=a}catch(e){}
   const label=()=>tombolTas.querySelector('b').textContent=`${tas.length}/${MUAT}`;
-  const terpilih=()=>daftar.querySelectorAll('[aria-pressed=true]');
+  const terpilih=()=>daftar.querySelectorAll('[data-k][aria-pressed=true]');
   const nilai=()=>[...terpilih()].reduce((a,b)=>a+HARGA[tas[+b.dataset.k][0]],0);
   const tandai=()=>{yakin=false;const k=terpilih().length;lepas.textContent=jualan?`Jual (${k}) +${angka(nilai())}`:`Lepas (${k})`;lepas.disabled=!k};
   function isiTas(){
     cari('.tasku h2').textContent=jualan?`Toko ikan · ${angka(koin)} koin`:`Tas ikan ${tas.length}/${MUAT}`;
-    daftar.innerHTML=tas.map((f,k)=>[f,k]).sort((a,b)=>a[0][0]-b[0][0]).map(([[n,i],k])=>{
+    daftar.innerHTML=tas.map((f,k)=>[f,k]).sort((a,b)=>a[0][0]-b[0][0]).map(([[n,i,fav],k])=>{
       const t=TINGKAT[n];
-      return`<li><button data-k="${k}" aria-pressed="false" style="background:linear-gradient(${t[2]},${t[3]})">${ikanKe(t,i)}${NAMA[n][i]}<small>${t[0]} · ${angka(HARGA[n])} koin</small></button></li>`;
+      return`<li><button class="bintang" data-f="${k}" aria-label="Favorit" aria-pressed="${!!fav}">${fav?'★':'☆'}</button><button data-k="${k}" class="${fav?'aman':''}" aria-pressed="false" style="background:linear-gradient(${t[2]},${t[3]})">${ikanKe(t,i)}${NAMA[n][i]}<small>${t[0]} · ${angka(HARGA[n])} koin</small></button></li>`;
     }).join('')||'<li>Tas masih kosong.</li>';
     tandai();
   }
   tombolTas.onclick=()=>{jualan=false;selesai('');hasil.hidden=true;layar.hidden=false;isiTas()};
   cari('.tutup').onclick=()=>layar.hidden=true;
-  daftar.onclick=e=>{const b=e.target.closest('button');if(b){b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');tandai()}};
-  cari('.semua').onclick=()=>{const semua=daftar.querySelectorAll('button'),v=terpilih().length<semua.length;semua.forEach(b=>b.setAttribute('aria-pressed',v));tandai()};
+  daftar.onclick=e=>{
+    const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.f){ // bintang: tandai atau lepas favorit
+      const k=+b.dataset.f,fav=tas[k][2]?0:1,kartu=b.parentNode.querySelector('[data-k]');
+      tas[k][2]=fav;simpanTas(tas);
+      b.textContent=fav?'★':'☆';b.setAttribute('aria-pressed',!!fav);
+      kartu.classList.toggle('aman',!!fav);if(fav)kartu.setAttribute('aria-pressed','false');
+      return tandai();
+    }
+    if(b.classList.contains('aman'))return toast('Ikan favorit aman. Matikan bintangnya dulu');
+    b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');tandai();
+  };
+  cari('.semua').onclick=()=>{const semua=daftar.querySelectorAll('[data-k]:not(.aman)'),v=terpilih().length<semua.length;semua.forEach(b=>b.setAttribute('aria-pressed',v));tandai()};
   lepas.onclick=()=>{
     if(!yakin){yakin=true;lepas.textContent=jualan?`Yakin jual? +${angka(nilai())}`:`Yakin lepas ${terpilih().length}?`;return}
     const buang=new Set([...terpilih()].map(b=>+b.dataset.k));
@@ -128,7 +143,7 @@ window.pasangPancing=({T,S,el,pemain,aksi})=>{
       try{localStorage.setItem('mancing-aja-koin',koin)}catch(e){}
       toast(`+${angka(dapatKoin)} koin`);
     }
-    tas=tas.filter((f,k)=>!buang.has(k));simpanTas(tas);label();isiTas();
+    tas=tas.filter((f,k)=>!buang.has(k)||f[2]);simpanTas(tas);label();isiTas();
   };
   label();
 
@@ -242,6 +257,8 @@ window.pasangPancing=({T,S,el,pemain,aksi})=>{
   jual.onclick=bukaToko;
   const tekanE=e=>{
     if(!el.isConnected)return removeEventListener('keydown',tekanE);
+    const kotakSlot=layar.hidden&&rak.hidden&&$('#koleksi').hidden&&$('#panel').hidden&&hb.children[+e.key-1];
+    if(kotakSlot&&!e.repeat)return kotakSlot.click();
     if(e.code!=='KeyE'||!layar.hidden||!rak.hidden)return;
     if(!jual.hidden)bukaToko();else if(!beli.hidden)bukaRak();
   };
@@ -353,7 +370,7 @@ window.pasangPancing=({T,S,el,pemain,aksi})=>{
     }
     milik.pakai=i;tanya=-1;
     try{localStorage.setItem('mancing-aja-joran',JSON.stringify(milik));localStorage.setItem('mancing-aja-koin',koin)}catch(err){}
-    warnai();labelKoin();isiRak();
+    warnai();labelKoin();isiRak();gambarSlot();
   };
   const bukaRak=()=>{selesai('');hasil.hidden=true;tanya=-1;rak.hidden=false;isiRak()};
   beli.onclick=bukaRak;
@@ -372,19 +389,56 @@ window.pasangPancing=({T,S,el,pemain,aksi})=>{
   }
 
   // mancing otomatis
-  aksi.insertAdjacentHTML('afterend','<button class="aksi otomatis" hidden>Otomatis</button>');
+  aksi.insertAdjacentHTML('afterend','<button class="otomatis"></button>');
   const tombolAuto=cari('.otomatis'),asal=new T.Vector3();
   let auto=false,terakhir=null;
-  const matikan=()=>{auto=false;tombolAuto.textContent='Otomatis'};
-  css.textContent+=`#peta .aksi.otomatis{bottom:104px;font-size:18px}`;
+  const matikan=()=>{auto=false;tombolAuto.classList.remove('nyala');tombolAuto.lastChild.textContent='Otomatis'};
   tombolAuto.onclick=()=>{
     if(auto){matikan();if(fase<3)selesai('');return}
-    auto=true;tombolAuto.textContent='Stop otomatis';
+    auto=true;tombolAuto.classList.add('nyala');tombolAuto.lastChild.textContent='Stop';
     if(fase===0){w=1;aksi.onclick()}
   };
 
+  // hotbar: 1 joran, 2 tas, 3 koleksi, 4 otomatis, 5 pengaturan
+  aksi.insertAdjacentHTML('afterend','<div class="pilih" hidden></div><div class="hotbar"></div>');
+  const hb=cari('.hotbar'),pilihJoran=cari('.pilih');
+  const buatSlot=isiSlot=>{const b=document.createElement('button');b.innerHTML=isiSlot;return b};
+  const slotJoran=buatSlot(''),slotKol=buatSlot('<kbd>3</kbd><i>📖</i>Koleksi'),slotAtur=buatSlot('<kbd>5</kbd><i>⚙️</i>Atur');
+  tombolTas.insertAdjacentHTML('afterbegin','<kbd>2</kbd>');
+  tombolAuto.innerHTML='<kbd>4</kbd><i>🔁</i>Otomatis';
+  hb.append(slotJoran,tombolTas,slotKol,tombolAuto,slotAtur);
+  function gambarSlot(){slotJoran.innerHTML=`<kbd>1</kbd>${ikonJoran(milik.pakai)}Joran`}
+  gambarSlot();
+  slotJoran.onclick=()=>{
+    pilihJoran.hidden=!pilihJoran.hidden;
+    pilihJoran.innerHTML=[...milik.punya].sort((a,b)=>a-b).map(i=>`<button data-r="${i}" class="${i===milik.pakai?'nyala':''}">${ikonJoran(i)}${JORAN[i][0]}<br>+${JORAN[i][2]}% luck</button>`).join('');
+  };
+  pilihJoran.onclick=e=>{
+    const b=e.target.closest('button');if(!b)return;
+    milik.pakai=+b.dataset.r;
+    try{localStorage.setItem('mancing-aja-joran',JSON.stringify(milik))}catch(err){}
+    warnai();labelKoin();gambarSlot();pilihJoran.hidden=true;
+  };
+  slotKol.onclick=()=>{pilihJoran.hidden=true;bukaKoleksi(true)};
+  slotAtur.onclick=()=>{pilihJoran.hidden=true;panel(true)};
+  css.textContent+=`#koleksi,#panel{z-index:7}
+#peta .koin{margin-right:12px}
+#peta .hotbar{position:fixed;left:50%;translate:-50%;bottom:10px;display:flex;gap:8px;padding:7px;background:#0a153899;border-radius:20px}
+#peta .hotbar button{position:relative;width:62px;height:62px;margin:0;padding:2px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;line-height:1.1;border:3px solid #0a1538;border-radius:14px;box-shadow:none;background:linear-gradient(#3fb0ff,#0a6ee0)}
+#peta .hotbar button.nyala,#peta .pilih button.nyala{background:linear-gradient(#ffe638,#ff9a00)}
+#peta .hotbar button:disabled{opacity:.55}
+#peta .hotbar button i{font-style:normal;font-size:24px}
+#peta .hotbar button svg{width:100%;height:34px}
+#peta .hotbar button img{width:40px;height:40px}
+#peta .hotbar .tas b{bottom:1px;font-size:10px;padding:0 5px}
+#peta .hotbar kbd{position:absolute;top:1px;left:5px;font:inherit;font-size:10px}
+#peta .pilih{position:fixed;left:50%;translate:-50%;bottom:104px;display:flex;gap:8px;max-width:84vw;overflow-x:auto;touch-action:pan-x;padding:8px;background:#072152;border:3px solid #0a1538;border-radius:16px}
+#peta .pilih[hidden]{display:none}
+#peta .pilih button{flex-shrink:0;width:104px;padding:4px;font-size:11px;box-shadow:none}
+#peta .pilih svg{display:block;width:100%;height:44px}`;
+
   return{
-    get sibuk(){return fase>0||!layar.hidden||!rak.hidden},
+    get sibuk(){return fase>0||!layar.hidden||!rak.hidden||!$('#koleksi').hidden||!$('#panel').hidden},
     tekan(arah){
       if(fase===0){
         if(!layar.hidden||!rak.hidden||!arah||w<.8)return;
@@ -398,7 +452,7 @@ window.pasangPancing=({T,S,el,pemain,aksi})=>{
     },
     update(t,dt){
       w+=dt;
-      tombolAuto.hidden=!auto&&aksi.hidden;
+      tombolAuto.disabled=!auto&&aksi.hidden;
       if(auto){
         if(fase===0&&w>1.5){
           if(pemain.position.distanceTo(asal)>.3)matikan();
