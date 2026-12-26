@@ -322,8 +322,8 @@ let pilih=0,dapat={};
 function isi(n){
   pilih=n;const d=TINGKAT[n];
   [...$('#tingkat').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===n));
-  $('#arti').textContent=`${d[0]}: ${d[1]} (${NAMA[n].filter(x=>dapat[x]).length}/10)`;
-  $('#daftar').innerHTML=NAMA[n].map((m,i)=>`<li style="--a:${d[2]};--b:${d[3]}">${ikanKe(d,i)}${m}<br><small>${dapat[m]?dapat[m]+'× ditangkap':'Belum ditangkap'}</small></li>`).join('');
+  $('#arti').textContent=`${d[0]}: ${d[1]} (${NAMA[n].filter(x=>dapat[x]).length}/10) · peluang ${String(PELUANG[n]).replace('.',',')}%`;
+  $('#daftar').innerHTML=NAMA[n].map((m,i)=>`<li style="--a:${d[2]};--b:${d[3]}">${ikanKe(d,i)}${m}<br><small>${dapat[m]?dapat[m]+(n===15?'× lepas':'× ditangkap'):'Belum ditangkap'}</small></li>`).join('');
   $('#daftar').scrollTop=0;
 }
 $('#tingkat').innerHTML=TINGKAT.map((d,i)=>`<button style="--a:${d[2]};--b:${d[3]}">${i+1}. ${d[0]}</button>`).join('');
@@ -620,5 +620,6 @@ try{dunia()}catch(e){console.warn('Latar 3D tidak bisa dimuat',e)}
 <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-database-compat.js"></script>
 <script src="online.js"></script>
 <script src="map.js"></script>
+<script src="mancing.js"></script>
 </body>
 </html>

@@ -338,8 +338,10 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
   };
   kv.onpointerup=kv.onpointercancel=e=>sentuh.delete(e.pointerId);
   kv.onwheel=e=>{e.preventDefault();jarak=jepit(jarak+e.deltaY*.01,7,22)};
-  const mancing=()=>toast('Mancing segera hadir');aksi.onclick=mancing;
-  const turun=e=>{if(e.code.startsWith('Arrow'))e.preventDefault();tombol.add(e.code);if(e.code==='KeyE'&&!aksi.hidden)mancing()};
+  const dekat=()=>dermaga.find(([a,b])=>Math.hypot(pos.x-a*29,pos.z-b*29)<4);
+  const pancing=pasangPancing({T,S,el,pemain:saya.g,aksi});
+  const mancing=()=>{const d=dekat();if(!pancing.sibuk&&d)yaw=Math.atan2(-d[0],-d[1])+.5;pancing.tekan(d)};aksi.onclick=mancing;
+  const turun=e=>{if(e.code.startsWith('Arrow'))e.preventDefault();tombol.add(e.code);if((e.code==='KeyE'||e.code==='Space')&&!aksi.hidden){e.preventDefault();if(!e.repeat)mancing()}};
   const naik=e=>tombol.delete(e.code),lepas=()=>tombol.clear();
   const ukur=()=>{R.setSize(innerWidth,innerHeight,false);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()};
   addEventListener('keydown',turun);addEventListener('keyup',naik);addEventListener('blur',lepas);addEventListener('resize',ukur);ukur();
@@ -357,16 +359,18 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
     let x=jx+ada('KeyD','ArrowRight')-ada('KeyA','ArrowLeft'),z=jz+ada('KeyS','ArrowDown')-ada('KeyW','ArrowUp');
     const p=Math.hypot(x,z);if(p>1){x/=p;z/=p}
     [x,z]=[x*Math.cos(yaw)+z*Math.sin(yaw),z*Math.cos(yaw)-x*Math.sin(yaw)];
-    if(p>.1){
+    const jalan=p>.1&&!pancing.sibuk;
+    if(jalan){
       if(boleh(pos.x+x*7*dt,pos.z))pos.x+=x*7*dt;
       if(boleh(pos.x,pos.z+z*7*dt))pos.z+=z*7*dt;
       saya.g.rotation.y=Math.atan2(x,z);
     }
-    ayun(saya,p>.1);
+    ayun(saya,jalan);
     if(t-waktu>.2&&JSON.stringify(data())!==terakhir){waktu=t;kirim()}
     for(const k in lain){const o=lain[k],q=o.g.position,dx=(+o.tuju.x||0)-q.x,dz=(+o.tuju.z||0)-q.z;
       q.x+=dx*Math.min(1,dt*8);q.z+=dz*Math.min(1,dt*8);o.g.rotation.y=+o.tuju.r||0;ayun(o,Math.hypot(dx,dz)>.08)}
-    aksi.hidden=!dermaga.some(([a,b])=>Math.hypot(pos.x-a*29,pos.z-b*29)<4);
+    pancing.update(t,dt);
+    aksi.hidden=pancing.hasil||(!pancing.sibuk&&!dekat());
     const v=geo.attributes.position;
     for(let i=0;i<v.count;i++)v.setZ(i,.1*Math.sin(v.getX(i)*.6+t*1.4)+.08*Math.sin(v.getY(i)*.8+t));
     v.needsUpdate=true;
