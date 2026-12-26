@@ -340,10 +340,21 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
   kv.onwheel=e=>{e.preventDefault();jarak=jepit(jarak+e.deltaY*.01,7,22)};
   const dekat=()=>dermaga.find(([a,b])=>Math.hypot(pos.x-a*29,pos.z-b*29)<4);
   const pancing=pasangPancing({T,S,el,pemain:saya.g,aksi});
+  // arah lempar ke air: [x, z, jauh], atau null kalau masih di tengah pulau
+  const arahAir=()=>{
+    const{x,z}=pos,r=Math.hypot(x,z),d=dermaga.find(([a,b])=>a*x+b*z>18&&Math.abs(b*x-a*z)<1.8);
+    if(d){
+      const[a,b]=d,maju=a*x+b*z;
+      if(maju>=26)return[a,b,6];
+      const sisi=-b*Math.sin(saya.g.rotation.y)+a*Math.cos(saya.g.rotation.y)<0?-1:1;
+      return[-b*sisi,a*sisi,Math.max(5,Math.sqrt(Math.max(0,625-maju*maju)))];
+    }
+    return r>16.5?[x/r,z/r,Math.max(5,25.5-r)]:null;
+  };
   const mancing=()=>{
-    const d=dekat(),r=saya.g.rotation.y;
-    if(!pancing.sibuk&&d)yaw=Math.atan2(-d[0],-d[1])+.5;
-    pancing.tekan(d||[Math.sin(r),Math.cos(r)]);
+    const arah=arahAir();
+    if(!pancing.sibuk&&arah)yaw=Math.atan2(-arah[0],-arah[1])+.5;
+    pancing.tekan(arah);
   };aksi.onclick=mancing;
   const turun=e=>{if(e.code.startsWith('Arrow'))e.preventDefault();tombol.add(e.code);if((e.code==='KeyE'||e.code==='Space')&&!aksi.hidden){e.preventDefault();if(!e.repeat)mancing()}};
   const naik=e=>tombol.delete(e.code),lepas=()=>tombol.clear();
@@ -374,7 +385,7 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
     for(const k in lain){const o=lain[k],q=o.g.position,dx=(+o.tuju.x||0)-q.x,dz=(+o.tuju.z||0)-q.z;
       q.x+=dx*Math.min(1,dt*8);q.z+=dz*Math.min(1,dt*8);o.g.rotation.y=+o.tuju.r||0;ayun(o,Math.hypot(dx,dz)>.08)}
     pancing.update(t,dt);
-    aksi.hidden=false;
+    aksi.hidden=!pancing.sibuk&&!arahAir();
     const v=geo.attributes.position;
     for(let i=0;i<v.count;i++)v.setZ(i,.1*Math.sin(v.getX(i)*.6+t*1.4)+.08*Math.sin(v.getY(i)*.8+t));
     v.needsUpdate=true;

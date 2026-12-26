@@ -91,13 +91,10 @@ window.pasangPancing=({T,S,el,pemain,aksi})=>{
   const riak=new T.Mesh(new T.RingGeometry(.5,.62,24),new T.MeshBasicMaterial({color:0xffffff,transparent:true,side:T.DoubleSide}));
   riak.rotation.x=-Math.PI/2;
   [pelampung,senar,riak].forEach(o=>{o.visible=false;S.add(o)});
-  // kolam kecil yang muncul kalau melempar di daratan
-  const kolam=new T.Group(),airKolam=new T.Mesh(new T.CircleGeometry(1.5,28),new T.MeshPhongMaterial({color:0x1aa3e8,shininess:80})),bibir=new T.Mesh(new T.TorusGeometry(1.52,.13,8,32),new T.MeshToonMaterial({color:0xf2d58a}));
-  airKolam.rotation.x=bibir.rotation.x=-Math.PI/2;kolam.add(airKolam,bibir);kolam.visible=false;S.add(kolam);
   const tujuan=new T.Vector3(),ujung=new T.Vector3();
   let fase=0,w=0,batas=0,isi=0,lamaHasil; // 0 diam, 1 lempar, 2 tunggu, 3 disambar, 4 tarik
   const ganti=(f,teks='',label='Mancing')=>{fase=f;w=0;pesan.textContent=teks;aksi.textContent=label;bar.hidden=f!==4};
-  const selesai=teks=>{ganti(0,teks);pelampung.visible=senar.visible=riak.visible=kolam.visible=false};
+  const selesai=teks=>{ganti(0,teks);pelampung.visible=senar.visible=riak.visible=false};
 
   // tas ikan
   cari('.pergi').insertAdjacentHTML('beforebegin',`<button class="tas" aria-label="Tas ikan"><img src="${IKON_TAS}" alt=""><b></b></button>`);
@@ -374,25 +371,42 @@ window.pasangPancing=({T,S,el,pemain,aksi})=>{
     suaraAir();
   }
 
+  // mancing otomatis
+  aksi.insertAdjacentHTML('afterend','<button class="aksi otomatis" hidden>Otomatis</button>');
+  const tombolAuto=cari('.otomatis'),asal=new T.Vector3();
+  let auto=false,terakhir=null;
+  const matikan=()=>{auto=false;tombolAuto.textContent='Otomatis'};
+  css.textContent+=`#peta .aksi.otomatis{bottom:104px;font-size:18px}`;
+  tombolAuto.onclick=()=>{
+    if(auto){matikan();if(fase<3)selesai('');return}
+    auto=true;tombolAuto.textContent='Stop otomatis';
+    if(fase===0){w=1;aksi.onclick()}
+  };
+
   return{
     get sibuk(){return fase>0||!layar.hidden||!rak.hidden},
     tekan(arah){
       if(fase===0){
         if(!layar.hidden||!rak.hidden||!arah||w<.8)return;
         if(tas.length>=MUAT)return toast('Tas penuh. Lepas ikan dulu lewat tombol Tas'); // jeda supaya ketukan sisa tidak langsung melempar lagi
-        const[a,b]=arah;pemain.rotation.y=Math.atan2(a,b);
-        const{x:px,z:pz}=pemain.position;
-        const diAir=(x,z)=>Math.hypot(x,z)>23.6&&!(Math.abs(z)<1.8&&Math.abs(x)<31)&&!(Math.abs(x)<1.8&&z<0&&z>-31);
-        tujuan.set(px+a*6,.12,pz+b*6);
-        kolam.visible=!diAir(tujuan.x,tujuan.z);
-        if(kolam.visible){tujuan.set(px+a*3.2,.62,pz+b*3.2);kolam.position.set(tujuan.x,.57,tujuan.z)}
+        const[a,b,j=6]=arah;pemain.rotation.y=Math.atan2(a,b);terakhir=arah;asal.copy(pemain.position);
+        tujuan.set(pemain.position.x+a*j,.12,pemain.position.z+b*j);
         pelampung.visible=senar.visible=true;ganti(1,'','Batal');
-      }else if(fase<3)selesai('');
+      }else if(fase<3){matikan();selesai('')}
       else if(fase===3){isi=.35;ganti(4,'Ketuk terus!','TARIK!')}
       else if(fase===4)isi+=.1;
     },
     update(t,dt){
-      w+=dt;const jarakToko=Math.hypot(pemain.position.x-13,pemain.position.z+4);
+      w+=dt;
+      tombolAuto.hidden=!auto&&aksi.hidden;
+      if(auto){
+        if(fase===0&&w>1.5){
+          if(pemain.position.distanceTo(asal)>.3)matikan();
+          else if(tas.length>=MUAT){matikan();toast('Tas penuh, mancing otomatis berhenti')}
+          else this.tekan(terakhir);
+        }else if(fase===3&&w>.5){isi=.35;ganti(4,'Menarik otomatis…','TARIK!')}
+        else if(fase===4)isi+=dt*.5;
+      }const jarakToko=Math.hypot(pemain.position.x-13,pemain.position.z+4);
       jual.hidden=fase>0||!layar.hidden||jarakToko>4.8;
       beli.hidden=fase>0||!rak.hidden||Math.hypot(pemain.position.x+13,pemain.position.z+4)>4.4;
       umpan.rotation.y=t*1.5;const kilau=model.getObjectByName('kilau');if(kilau)kilau.rotation.y=t*3;umpan.position.y=5.25+Math.sin(t*2)*.1;
