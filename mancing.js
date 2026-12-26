@@ -91,10 +91,13 @@ window.pasangPancing=({T,S,el,pemain,aksi})=>{
   const riak=new T.Mesh(new T.RingGeometry(.5,.62,24),new T.MeshBasicMaterial({color:0xffffff,transparent:true,side:T.DoubleSide}));
   riak.rotation.x=-Math.PI/2;
   [pelampung,senar,riak].forEach(o=>{o.visible=false;S.add(o)});
+  // kolam kecil yang muncul kalau melempar di daratan
+  const kolam=new T.Group(),airKolam=new T.Mesh(new T.CircleGeometry(1.5,28),new T.MeshPhongMaterial({color:0x1aa3e8,shininess:80})),bibir=new T.Mesh(new T.TorusGeometry(1.52,.13,8,32),new T.MeshToonMaterial({color:0xf2d58a}));
+  airKolam.rotation.x=bibir.rotation.x=-Math.PI/2;kolam.add(airKolam,bibir);kolam.visible=false;S.add(kolam);
   const tujuan=new T.Vector3(),ujung=new T.Vector3();
   let fase=0,w=0,batas=0,isi=0,lamaHasil; // 0 diam, 1 lempar, 2 tunggu, 3 disambar, 4 tarik
   const ganti=(f,teks='',label='Mancing')=>{fase=f;w=0;pesan.textContent=teks;aksi.textContent=label;bar.hidden=f!==4};
-  const selesai=teks=>{ganti(0,teks);pelampung.visible=senar.visible=riak.visible=false};
+  const selesai=teks=>{ganti(0,teks);pelampung.visible=senar.visible=riak.visible=kolam.visible=false};
 
   // tas ikan
   cari('.pergi').insertAdjacentHTML('beforebegin',`<button class="tas" aria-label="Tas ikan"><img src="${IKON_TAS}" alt=""><b></b></button>`);
@@ -137,7 +140,7 @@ window.pasangPancing=({T,S,el,pemain,aksi})=>{
   el.insertAdjacentHTML('beforeend','<button class="aksi jual" hidden>Jual ikan</button>');
   const jual=cari('.jual'),labelKoin=()=>cari('.koin').textContent=`🪙 ${angka(koin)} · 🍀 +${JORAN[milik.pakai][2]}%`;
   labelKoin();
-  const toko=new T.Group();toko.position.set(7,.5,6);toko.rotation.y=-.6;S.add(toko);
+  const toko=new T.Group();toko.position.set(13,.5,-4);toko.rotation.y=-1.05;S.add(toko);
   const bahan={},mat=c=>bahan[c]||(bahan[c]=new T.MeshToonMaterial({color:c}));
   const tepi=new T.MeshBasicMaterial({color:0x0a1538,side:T.BackSide});
   const bentuk=(geo,c,x,y,z,induk=toko,garis=true)=>{
@@ -248,7 +251,7 @@ window.pasangPancing=({T,S,el,pemain,aksi})=>{
   addEventListener('keydown',tekanE);
 
   // toko pancing
-  const toko2=new T.Group();toko2.position.set(-7,.5,6);toko2.rotation.y=.6;S.add(toko2);
+  const toko2=new T.Group();toko2.position.set(-13,.5,-4);toko2.rotation.y=1.05;S.add(toko2);
   kotak(4.4,.22,3.2,0x8a5a2b,0,.11,0,toko2);
   for(let i=0;i<7;i++){
     kotak(.58,.04,3.1,i%2?0xb9773a:0xa5662f,-1.83+i*.61,.24,0,toko2,false);
@@ -325,7 +328,8 @@ window.pasangPancing=({T,S,el,pemain,aksi})=>{
 #peta .rakku li{background:#0d4aa0;border:3px solid #0a1538;border-radius:14px;padding:6px;text-align:center;font-size:15px}
 #peta .rakku li.dipakai{border-color:#ffdc2b}
 #peta .rakku small{font-size:12px}
-#peta .rakku svg{height:74px}`;
+#peta .rakku svg{height:74px}
+#peta .aksi.jual,#peta .aksi.beli{bottom:104px}`;
   const beli=cari('.beli'),rak=cari('.rakku'),isiJoran=rak.querySelector('ul');
   const joran=pemain.children.find(o=>o.geometry?.parameters?.height===2.2);
   if(joran)joran.visible=false;
@@ -377,21 +381,25 @@ window.pasangPancing=({T,S,el,pemain,aksi})=>{
         if(!layar.hidden||!rak.hidden||!arah||w<.8)return;
         if(tas.length>=MUAT)return toast('Tas penuh. Lepas ikan dulu lewat tombol Tas'); // jeda supaya ketukan sisa tidak langsung melempar lagi
         const[a,b]=arah;pemain.rotation.y=Math.atan2(a,b);
-        tujuan.set(pemain.position.x+a*6,.12,pemain.position.z+b*6);
+        const{x:px,z:pz}=pemain.position;
+        const diAir=(x,z)=>Math.hypot(x,z)>23.6&&!(Math.abs(z)<1.8&&Math.abs(x)<31)&&!(Math.abs(x)<1.8&&z<0&&z>-31);
+        tujuan.set(px+a*6,.12,pz+b*6);
+        kolam.visible=!diAir(tujuan.x,tujuan.z);
+        if(kolam.visible){tujuan.set(px+a*3.2,.62,pz+b*3.2);kolam.position.set(tujuan.x,.57,tujuan.z)}
         pelampung.visible=senar.visible=true;ganti(1,'','Batal');
       }else if(fase<3)selesai('');
       else if(fase===3){isi=.35;ganti(4,'Ketuk terus!','TARIK!')}
       else if(fase===4)isi+=.1;
     },
     update(t,dt){
-      w+=dt;const jarakToko=Math.hypot(pemain.position.x-7,pemain.position.z-6);
+      w+=dt;const jarakToko=Math.hypot(pemain.position.x-13,pemain.position.z+4);
       jual.hidden=fase>0||!layar.hidden||jarakToko>4.8;
-      beli.hidden=fase>0||!rak.hidden||Math.hypot(pemain.position.x+7,pemain.position.z-6)>4.4;
+      beli.hidden=fase>0||!rak.hidden||Math.hypot(pemain.position.x+13,pemain.position.z+4)>4.4;
       umpan.rotation.y=t*1.5;const kilau=model.getObjectByName('kilau');if(kilau)kilau.rotation.y=t*3;umpan.position.y=5.25+Math.sin(t*2)*.1;
       animasiToko(t,jarakToko<6);
       if(fase===0){if(w>2)pesan.textContent='';return}
       pemain.updateMatrixWorld();pemain.localToWorld(ujung.set(.37,2.37,1.71));
-      const y=.12+Math.sin(t*3)*.04,p=pelampung.position;
+      const y=tujuan.y+Math.sin(t*3)*.04,p=pelampung.position;
       if(fase===1){
         const k=Math.min(1,w/.6);p.lerpVectors(ujung,tujuan,k);p.y+=Math.sin(k*Math.PI)*2.5;
         if(k===1){suaraAir();batas=2+Math.random()*4;ganti(2,'Menunggu ikan…','Batal')}
@@ -407,7 +415,7 @@ window.pasangPancing=({T,S,el,pemain,aksi})=>{
         if(isi>=1)return dapat();
         if(isi<=0)return selesai('Kurang cepat, ikan lepas!');
       }
-      riak.visible=fase>2;riak.position.set(p.x,.22,p.z);riak.scale.setScalar(1+(t*2)%1.5);riak.material.opacity=1-((t*2)%1.5)/1.5;
+      riak.visible=fase>2;riak.position.set(p.x,tujuan.y+.09,p.z);riak.scale.setScalar(1+(t*2)%1.5);riak.material.opacity=1-((t*2)%1.5)/1.5;
       geo.setFromPoints([ujung,p]);
     }
   };

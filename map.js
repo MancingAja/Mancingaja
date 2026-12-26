@@ -45,7 +45,7 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
   });
 
   // pohon, batu, rumah
-  const halang=[[-8,-8,3.2],[7,6,2.8],[-7,6,2.4]],palem=peta==='ampat'||peta==='bunaken';
+  const halang=[[-8,-8,3.2],[13,-4,2.8],[-13,-4,2.4]],palem=peta==='ampat'||peta==='bunaken';
   if(peta!=='toba'){balok(5,2.6,4,0xf3d9a4,-8,1.8,-8);bentuk(new T.ConeGeometry(4.2,2.4,4),0xd9342b,-8,4.3,-8).rotation.y=Math.PI/4;balok(1.1,1.7,.1,0x6e4421,-8,1.35,-5.95);}
   // pohon: tiap jenis digabung jadi satu bentuk supaya tetap ringan
   const gabung=bagian=>{
@@ -104,12 +104,12 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
   }
   for(let i=0;i<46;i++){
     const a=acak()*7,r=7+acak()*11.5,x=Math.cos(a)*r,z=Math.sin(a)*r;
-    if(Math.abs(z)<3||(Math.abs(x)<3&&z<0)||Math.hypot(x+8,z+8)<5||Math.hypot(x-7,z-6)<5.2||Math.hypot(x+7,z-6)<4.6||(peta==='toba'&&(Math.hypot(x-9,z+9)<5||Math.hypot(x+4,z+4)<2||Math.hypot(x-4.5,z+3)<2.5)))continue;
+    if(Math.abs(z)<3||(Math.abs(x)<3&&z<0)||Math.hypot(x+8,z+8)<5||Math.hypot(x-13,z+4)<5.2||Math.hypot(x+13,z+4)<4.6||(peta==='toba'&&(Math.hypot(x-9,z+9)<5||Math.hypot(x+4,z+4)<2||Math.hypot(x-4.5,z+3)<2.5)))continue;
     halang.push([x,z,.6]);
     tanam(JENIS[i%3],x,.5,z,.85+acak()*.35);
   }
   for(let i=0;i<40;i++){const a=acak()*7,r=6+acak()*13,x=Math.cos(a)*r,z=Math.sin(a)*r;
-    if(Math.abs(z)<2.5||(Math.abs(x)<2.5&&z<0)||Math.hypot(x-7,z-6)<4.3||Math.hypot(x+7,z-6)<3.9||Math.hypot(x-9,z+9)<4||Math.hypot(x-4.5,z+3)<2.5||Math.hypot(x+4,z+4)<2||halang.some(([hx,hz,hr])=>Math.hypot(x-hx,z-hz)<hr+.8))continue;
+    if(Math.abs(z)<2.5||(Math.abs(x)<2.5&&z<0)||Math.hypot(x-13,z+4)<4.3||Math.hypot(x+13,z+4)<3.9||Math.hypot(x-9,z+9)<4||Math.hypot(x-4.5,z+3)<2.5||Math.hypot(x+4,z+4)<2||halang.some(([hx,hz,hr])=>Math.hypot(x-hx,z-hz)<hr+.8))continue;
     tanam('semak',x,.5,z,.5+acak()*.4);
   }
   for(let i=0;i<30;i++){const a=acak()*7;bentuk(new T.DodecahedronGeometry(.3+acak()*.5),0x8d9bb0,Math.cos(a)*21.5,.3,Math.sin(a)*21.5)}
@@ -231,7 +231,7 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
         transformed.x+=sin(angin*2.+asal.x*.6+asal.z*.8)*position.y*position.y*.45;
         transformed.y*=1.-.7*max(0.,1.-distance(asal.xz,injak.xz)/1.1);`);
     };
-    const tertutup=(x,z)=>Math.hypot(x+8,z+8)<3.4||Math.hypot(x-7,z-6)<3.5||Math.hypot(x+7,z-6)<3||(peta==='toba'&&(Math.abs(z)<.9||(Math.abs(x)<.9&&z<0)||Math.hypot(x-9,z+9)<3.4||Math.hypot(x+4,z+4)<1.4));
+    const tertutup=(x,z)=>Math.hypot(x+8,z+8)<3.4||Math.hypot(x-13,z+4)<3.5||Math.hypot(x+13,z+4)<3||(peta==='toba'&&(Math.abs(z)<.9||(Math.abs(x)<.9&&z<0)||Math.hypot(x-9,z+9)<3.4||Math.hypot(x+4,z+4)<1.4));
     const o=new T.Object3D(),k=new T.Color();
     const sebar=(geo,bahan,jumlah,tinggi,ukuran,warna)=>{
       const isi=new T.InstancedMesh(geo,bahan,jumlah);isi.frustumCulled=false;
@@ -340,7 +340,11 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
   kv.onwheel=e=>{e.preventDefault();jarak=jepit(jarak+e.deltaY*.01,7,22)};
   const dekat=()=>dermaga.find(([a,b])=>Math.hypot(pos.x-a*29,pos.z-b*29)<4);
   const pancing=pasangPancing({T,S,el,pemain:saya.g,aksi});
-  const mancing=()=>{const d=dekat();if(!pancing.sibuk&&d)yaw=Math.atan2(-d[0],-d[1])+.5;pancing.tekan(d)};aksi.onclick=mancing;
+  const mancing=()=>{
+    const d=dekat(),r=saya.g.rotation.y;
+    if(!pancing.sibuk&&d)yaw=Math.atan2(-d[0],-d[1])+.5;
+    pancing.tekan(d||[Math.sin(r),Math.cos(r)]);
+  };aksi.onclick=mancing;
   const turun=e=>{if(e.code.startsWith('Arrow'))e.preventDefault();tombol.add(e.code);if((e.code==='KeyE'||e.code==='Space')&&!aksi.hidden){e.preventDefault();if(!e.repeat)mancing()}};
   const naik=e=>tombol.delete(e.code),lepas=()=>tombol.clear();
   const ukur=()=>{R.setSize(innerWidth,innerHeight,false);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()};
@@ -370,7 +374,7 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
     for(const k in lain){const o=lain[k],q=o.g.position,dx=(+o.tuju.x||0)-q.x,dz=(+o.tuju.z||0)-q.z;
       q.x+=dx*Math.min(1,dt*8);q.z+=dz*Math.min(1,dt*8);o.g.rotation.y=+o.tuju.r||0;ayun(o,Math.hypot(dx,dz)>.08)}
     pancing.update(t,dt);
-    aksi.hidden=pancing.hasil||(!pancing.sibuk&&!dekat());
+    aksi.hidden=false;
     const v=geo.attributes.position;
     for(let i=0;i<v.count;i++)v.setZ(i,.1*Math.sin(v.getX(i)*.6+t*1.4)+.08*Math.sin(v.getY(i)*.8+t));
     v.needsUpdate=true;
