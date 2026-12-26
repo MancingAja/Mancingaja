@@ -45,7 +45,7 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
   });
 
   // pohon, batu, rumah
-  const halang=[[-8,-8,3.2],[7,6,1.9]],palem=peta==='ampat'||peta==='bunaken';
+  const halang=[[-8,-8,3.2],[7,6,2.8]],palem=peta==='ampat'||peta==='bunaken';
   if(peta!=='toba'){balok(5,2.6,4,0xf3d9a4,-8,1.8,-8);bentuk(new T.ConeGeometry(4.2,2.4,4),0xd9342b,-8,4.3,-8).rotation.y=Math.PI/4;balok(1.1,1.7,.1,0x6e4421,-8,1.35,-5.95);}
   // pohon: tiap jenis digabung jadi satu bentuk supaya tetap ringan
   const gabung=bagian=>{
@@ -104,12 +104,12 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
   }
   for(let i=0;i<46;i++){
     const a=acak()*7,r=7+acak()*11.5,x=Math.cos(a)*r,z=Math.sin(a)*r;
-    if(Math.abs(z)<3||(Math.abs(x)<3&&z<0)||Math.hypot(x+8,z+8)<5||Math.hypot(x-7,z-6)<4.5||(peta==='toba'&&(Math.hypot(x-9,z+9)<5||Math.hypot(x+4,z+4)<2||Math.hypot(x-4.5,z+3)<2.5)))continue;
+    if(Math.abs(z)<3||(Math.abs(x)<3&&z<0)||Math.hypot(x+8,z+8)<5||Math.hypot(x-7,z-6)<5.2||(peta==='toba'&&(Math.hypot(x-9,z+9)<5||Math.hypot(x+4,z+4)<2||Math.hypot(x-4.5,z+3)<2.5)))continue;
     halang.push([x,z,.6]);
     tanam(JENIS[i%3],x,.5,z,.85+acak()*.35);
   }
   for(let i=0;i<40;i++){const a=acak()*7,r=6+acak()*13,x=Math.cos(a)*r,z=Math.sin(a)*r;
-    if(Math.abs(z)<2.5||(Math.abs(x)<2.5&&z<0)||Math.hypot(x-7,z-6)<3.5||Math.hypot(x-9,z+9)<4||Math.hypot(x-4.5,z+3)<2.5||Math.hypot(x+4,z+4)<2||halang.some(([hx,hz,hr])=>Math.hypot(x-hx,z-hz)<hr+.8))continue;
+    if(Math.abs(z)<2.5||(Math.abs(x)<2.5&&z<0)||Math.hypot(x-7,z-6)<4.3||Math.hypot(x-9,z+9)<4||Math.hypot(x-4.5,z+3)<2.5||Math.hypot(x+4,z+4)<2||halang.some(([hx,hz,hr])=>Math.hypot(x-hx,z-hz)<hr+.8))continue;
     tanam('semak',x,.5,z,.5+acak()*.4);
   }
   for(let i=0;i<30;i++){const a=acak()*7;bentuk(new T.DodecahedronGeometry(.3+acak()*.5),0x8d9bb0,Math.cos(a)*21.5,.3,Math.sin(a)*21.5)}
@@ -231,7 +231,7 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
         transformed.x+=sin(angin*2.+asal.x*.6+asal.z*.8)*position.y*position.y*.45;
         transformed.y*=1.-.7*max(0.,1.-distance(asal.xz,injak.xz)/1.1);`);
     };
-    const tertutup=(x,z)=>Math.hypot(x+8,z+8)<3.4||Math.hypot(x-7,z-6)<2.2||(peta==='toba'&&(Math.abs(z)<.9||(Math.abs(x)<.9&&z<0)||Math.hypot(x-9,z+9)<3.4||Math.hypot(x+4,z+4)<1.4));
+    const tertutup=(x,z)=>Math.hypot(x+8,z+8)<3.4||Math.hypot(x-7,z-6)<3.5||(peta==='toba'&&(Math.abs(z)<.9||(Math.abs(x)<.9&&z<0)||Math.hypot(x-9,z+9)<3.4||Math.hypot(x+4,z+4)<1.4));
     const o=new T.Object3D(),k=new T.Color();
     const sebar=(geo,bahan,jumlah,tinggi,ukuran,warna)=>{
       const isi=new T.InstancedMesh(geo,bahan,jumlah);isi.frustumCulled=false;
