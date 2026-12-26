@@ -53,6 +53,7 @@ auth.onAuthStateChanged(async u=>{
   pantau=[];pantauTeman={};teman={};status={};srv='';
   if(pantauRuang)pantauRuang();pantauRuang=null;ruangku=null;
   $('#masuk').hidden=!!u;$('#isi').hidden=!u;
+  tombolAdmin.hidden=panelAdmin.hidden=true;acara={};
   if(!u)return;
   uid=u.uid;
   try{
@@ -66,6 +67,7 @@ auth.onAuthStateChanged(async u=>{
       ...Object.keys(SERVER).flatMap(cabang).map(id=>dengar('servers/'+id,v=>{isiServer[id]=v;gambarServer()})),
       dengar('permintaan/'+uid,gambarMinta),
       dengar('teman/'+uid,aturTeman)];
+    pantau.push(...pantauAdmin());
     const r=p.ruang&&(await db.ref('ruang/'+p.ruang).once('value')).val();
     pasangRuang(r?{kode:p.ruang,nama:r.nama,peta:r.peta}:null);
   }catch(e){gagal(e)}
@@ -93,7 +95,8 @@ async function masukServer(id){
     if(!ada.includes(uid)&&ada.length>=MAKS)return toast('Server penuh');
     await pindah(id);
     lobi.hidden=true;
-    bukaMap(id,{db,uid,nama,peta,judul,keluar:()=>{lobi.hidden=false;pindah('').catch(gagal)}});
+    window.diServer={id,peta};
+    bukaMap(id,{db,uid,nama,peta,judul,keluar:()=>{window.diServer=null;lobi.hidden=false;pindah('').catch(gagal)}});
   }catch(e){gagal(e)}
 }
 function gambarServer(){
@@ -176,4 +179,78 @@ $('#teman').onclick=e=>{
   if(s)return masukServer(s);
   db.ref().update({[`teman/${uid}/${h}`]:null,[`teman/${h}/${uid}`]:null}).catch(gagal);
 };
+
+// ---------- admin, event luck, pengumuman ----------
+let acara={},selisih=0;
+const kini=()=>Date.now()+selisih;
+const cocok=(t,d)=>t==='all'||!!d&&(t==='map:'+d.peta||t==='srv:'+d.id);
+window.luckServer=()=>Object.values(acara).reduce((m,e)=>e.selesai>kini()&&cocok(e.target,window.diServer)?Math.max(m,e.x):m,1);
+const namaTarget=t=>t==='all'?'Semua map':t.startsWith('map:')?`Map ${SERVER[t.slice(4)]}`:`Server ${UMUM.exec(t.slice(4))?judulUmum(UMUM.exec(t.slice(4))):t.slice(4)}`;
+const gaya=document.createElement('style');
+gaya.textContent=`#tombolAdmin{position:fixed;left:12px;top:52px;z-index:7;font-size:14px;padding:4px 12px;border-width:3px;background:linear-gradient(#ffe638,#ff9a00)}
+#tombolAdmin[hidden],#admin[hidden],#hudLuck[hidden],#siaran[hidden]{display:none}
+#admin{position:fixed;inset:0;z-index:7;display:grid;place-items:center;background:#04153acc}
+#admin .kartu{font-size:15px;gap:8px}
+#admin select,#admin input{font:inherit;width:60%;padding:4px 8px;border:3px solid #0a1538;border-radius:10px;user-select:text;-webkit-user-select:text}
+#admin button{font-size:15px;padding:4px 16px}
+#hudLuck,#siaran{position:fixed;left:50%;translate:-50%;z-index:7;pointer-events:none;color:#fff;border:3px solid #0a1538;border-radius:30px;text-align:center;text-shadow:0 2px 0 #0a1538}
+#hudLuck{top:6px;padding:3px 16px;font-size:16px;white-space:nowrap;background:linear-gradient(#45d16f,#14803e)}
+#siaran{top:112px;width:max-content;max-width:86vw;padding:10px 22px;font-size:20px;background:linear-gradient(#ff8fc0,#c92a7c)}`;
+document.head.append(gaya);
+const buat=(tag,id,isi)=>{const e=document.createElement(tag);e.id=id;e.innerHTML=isi||'';e.hidden=true;document.body.append(e);return e};
+const hud=buat('div','hudLuck'),siaran=buat('div','siaran'),tombolAdmin=buat('button','tombolAdmin','👑 Admin');
+const panelAdmin=buat('div','admin',`<div class="kartu"><h2>Admin</h2>
+<label>Luck<select id="ax">${[2,4,6,8,12].map(x=>`<option value="${x}">x${x}</option>`).join('')}</select></label>
+<label>Untuk<select id="at"></select></label>
+<label>Kode server<input id="ak" maxlength="6" placeholder="kalau pilih pakai kode"></label>
+<label>Lama (menit)<input id="am" type="number" min="1" max="1440" value="15"></label>
+<button id="amulai">Mulai event luck</button><div id="adaftar"></div>
+<label>Pengumuman<input id="ap" maxlength="120" placeholder="Tulis pesan"></label>
+<button id="akirim">Kirim ke semua pemain</button><button id="atutup">Tutup</button></div>`);
+const isiAcara=()=>{
+  $('#adaftar').innerHTML=Object.entries(acara).filter(([,e])=>e.selesai>kini()).map(([k,e])=>`<div class="baris"><span>x${+e.x} · ${aman(namaTarget(e.target))} · ${Math.ceil((e.selesai-kini())/60000)} mnt</span><button data-stop="${aman(k)}">Stop</button></div>`).join('')||'<div>Belum ada event aktif.</div>';
+};
+tombolAdmin.onclick=()=>{
+  const d=window.diServer,ada=Object.keys(isiServer).filter(id=>UMUM.exec(id)&&isiServer[id]);
+  $('#at').innerHTML=[['all','Semua map'],...Object.entries(SERVER).map(([k,n])=>['map:'+k,'Map '+n]),
+    ...(d?[['srv:'+d.id,'Server ini']]:[]),...ada.map(id=>['srv:'+id,`${judulUmum(UMUM.exec(id))} (${Object.keys(isiServer[id]).length} orang)`]),['kode','Satu server pakai kode']]
+    .map(([v,n])=>`<option value="${aman(v)}">${aman(n)}</option>`).join('');
+  panelAdmin.hidden=false;isiAcara();
+  Object.entries(acara).forEach(([k,e])=>{if(e.selesai<=kini())db.ref('event/'+k).remove().catch(()=>{})});
+};
+$('#atutup').onclick=()=>panelAdmin.hidden=true;
+$('#amulai').onclick=async()=>{
+  let target=$('#at').value;
+  if(target==='kode'){
+    const k=$('#ak').value.trim();
+    if(!k)return toast('Isi kode servernya');
+    target='srv:'+(UMUM.exec(k.toLowerCase())?k.toLowerCase():k.toUpperCase());
+  }
+  const menit=Math.min(1440,Math.max(1,Math.round(+$('#am').value)||0));
+  try{await db.ref('event').push({x:+$('#ax').value,target,mulai:firebase.database.ServerValue.TIMESTAMP,selesai:kini()+menit*60000});toast('Event dimulai')}catch(e){gagal(e)}
+};
+$('#adaftar').onclick=e=>{const b=e.target.closest('[data-stop]');if(b)db.ref('event/'+b.dataset.stop).remove().catch(gagal)};
+$('#akirim').onclick=async()=>{
+  const teks=$('#ap').value.trim().slice(0,120);if(!teks)return;
+  try{await db.ref('pengumuman').set({teks,t:firebase.database.ServerValue.TIMESTAMP});$('#ap').value='';toast('Pengumuman terkirim')}catch(e){gagal(e)}
+};
+let lamaSiaran;const sudah=new Set();
+function umumkan(teks){siaran.textContent='📢 '+teks;siaran.hidden=false;clearTimeout(lamaSiaran);lamaSiaran=setTimeout(()=>siaran.hidden=true,9000)}
+setInterval(()=>{
+  const x=window.luckServer(),sisa=Math.max(0,...Object.values(acara).filter(e=>e.x===x&&cocok(e.target,window.diServer)).map(e=>e.selesai-kini()));
+  hud.hidden=x<2||sisa<=0;
+  hud.textContent=`🍀 Server Luck x${x} · ${Math.floor(sisa/60000)}:${String(Math.floor(sisa/1000)%60).padStart(2,'0')}`;
+},500);
+function pantauAdmin(){
+  db.ref('admin/'+uid).once('value').then(v=>tombolAdmin.hidden=v.val()!==true).catch(()=>{});
+  const diam=()=>{};
+  return[
+    dengar('.info/serverTimeOffset',v=>selisih=v||0,diam),
+    dengar('event',v=>{
+      acara=v||{};
+      Object.entries(acara).forEach(([k,e])=>{if(!sudah.has(k)){sudah.add(k);if(e.selesai>kini())umumkan(`Server Luck x${+e.x} dimulai! ${namaTarget(e.target)}`)}});
+      if(!panelAdmin.hidden)isiAcara();
+    },diam),
+    dengar('pengumuman',v=>{if(v&&kini()-v.t<60000)umumkan(v.teks)},diam)];
+}
 })();

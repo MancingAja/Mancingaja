@@ -51,10 +51,13 @@ function ikonJoran(i){
   return`<svg viewBox="-4 -12 112 74" aria-hidden="true">${h}</svg>`;
 }
 // luck mengalikan peluang Leviathan sampai Quality; sisanya menyusut agar total tetap
-const acakTingkat=luck=>{
+// x = server luck dari event admin: mengalikan Leviathan sampai Valuable
+const acakTingkat=(luck,x=1)=>{
   const m=1+luck/100,jml=a=>a.reduce((x,y)=>x+y),total=jml(PELUANG),langka=jml(PELUANG.slice(0,8)),sisa=(total-langka*m)/(total-langka);
+  const w=PELUANG.map((p,i)=>p*(i<8?m:sisa));
+  if(x>1){const a=jml(w.slice(0,6)),k=(total-a*x)/(total-a);w.forEach((v,i)=>w[i]=v*(i<6?x:k))}
   let r=Math.random()*total,i=0;
-  while(i<15&&(r-=PELUANG[i]*(i<8?m:sisa))>=0)i++;
+  while(i<15&&(r-=w[i])>=0)i++;
   return i;
 };
 
@@ -474,7 +477,7 @@ window.pasangPancing=({T,S,el,pemain,aksi})=>{
   rak.querySelector('.tutup').onclick=()=>rak.hidden=true;
 
   function dapat(){
-    const n=acakTingkat(JORAN[milik.pakai][2]),i=Math.random()*10|0,nm=NAMA[n][i],t=TINGKAT[n];
+    const n=acakTingkat(JORAN[milik.pakai][2],window.luckServer?.()||1),i=Math.random()*10|0,nm=NAMA[n][i],t=TINGKAT[n];
     let d={};try{d=JSON.parse(localStorage.getItem('mancing-aja-koleksi'))||{}}catch(e){}
     d[nm]=(d[nm]||0)+1;
     try{localStorage.setItem('mancing-aja-koleksi',JSON.stringify(d))}catch(e){toast('Koleksi tidak bisa disimpan di browser ini')}
