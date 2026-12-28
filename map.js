@@ -264,7 +264,7 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
     const lengan=k=>{const a=new T.Group();a.position.set(k*.37,1.3,0);g.add(a);
       tepian(bola(.14,baju,0,0,0,a));tepian(silinder(.11,.1,.3,baju,0,-.15,0,a));tepian(silinder(.085,.08,.28,KULIT,0,-.42,0,a));tepian(bola(.11,KULIT,0,-.58,0,a));return a};
     const kiri=lengan(-1);lengan(1).rotation.x=-.9;
-    tepian(silinder(.03,.05,2.2,0x8a5a2b,.37,1.54,.98,g,6)).rotation.x=.72;
+    const batangJoran=tepian(silinder(.03,.05,2.2,0x8a5a2b,.37,1.54,.98,g,6));batangJoran.rotation.x=.72;batangJoran.userData.joran=true;
 
     const h=new T.Group();h.position.y=1.86;g.add(h);
     tepian(bentuk(new T.SphereGeometry(.48,24,18),KULIT,0,0,0,h));
@@ -302,7 +302,7 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
   const ref=db.ref('posisi/'+id),aku=ref.child(uid),info=db.ref('.info/connected'),lain={};
   let terakhir='',waktu=0,diperingatkan=false;
   const salah=()=>{if(!diperingatkan){diperingatkan=true;toast('Teman tidak terlihat: perbarui Rules database')}};
-  const data=()=>({x:+pos.x.toFixed(2),z:+pos.z.toFixed(2),r:+saya.g.rotation.y.toFixed(2),n:nama,g:atur.jk==='p'?'p':'l'});
+  const data=()=>({x:+pos.x.toFixed(2),z:+pos.z.toFixed(2),r:+saya.g.rotation.y.toFixed(2),n:nama,g:atur.jk==='p'?'p':'l',p:window.dipegang||''});
   const kirim=()=>{terakhir=JSON.stringify(data());aku.set(data()).catch(salah)};
   const sambung=info.on('value',s=>{if(s.val()){aku.onDisconnect().remove();kirim()}});
   const terima=ref.on('value',s=>{
@@ -351,6 +351,7 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
     }
     return r>16.5?[x/r,z/r,Math.max(5,25.5-r)]:null;
   };
+  window.hadapKamera=()=>{saya.g.rotation.y=yaw};
   const mancing=()=>{
     const arah=arahAir();
     if(!pancing.sibuk&&arah)yaw=Math.atan2(-arah[0],-arah[1])+.5;
@@ -383,7 +384,7 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
     ayun(saya,jalan);
     if(t-waktu>.2&&JSON.stringify(data())!==terakhir){waktu=t;kirim()}
     for(const k in lain){const o=lain[k],q=o.g.position,dx=(+o.tuju.x||0)-q.x,dz=(+o.tuju.z||0)-q.z;
-      q.x+=dx*Math.min(1,dt*8);q.z+=dz*Math.min(1,dt*8);o.g.rotation.y=+o.tuju.r||0;ayun(o,Math.hypot(dx,dz)>.08)}
+      q.x+=dx*Math.min(1,dt*8);q.z+=dz*Math.min(1,dt*8);o.g.rotation.y=+o.tuju.r||0;ayun(o,Math.hypot(dx,dz)>.08);window.aturPegang?.(T,o.g,o.tuju.p||null)}
     pancing.update(t,dt);
     aksi.hidden=!pancing.sibuk&&!arahAir();
     const v=geo.attributes.position;
