@@ -302,7 +302,7 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
   const ref=db.ref('posisi/'+id),aku=ref.child(uid),info=db.ref('.info/connected'),lain={};
   let terakhir='',waktu=0,diperingatkan=false;
   const salah=()=>{if(!diperingatkan){diperingatkan=true;toast('Teman tidak terlihat: perbarui Rules database')}};
-  const data=()=>({x:+pos.x.toFixed(2),z:+pos.z.toFixed(2),r:+saya.g.rotation.y.toFixed(2),n:nama,g:atur.jk==='p'?'p':'l',p:window.dipegang||''});
+  const data=()=>({x:+pos.x.toFixed(2),z:+pos.z.toFixed(2),r:+saya.g.rotation.y.toFixed(2),n:nama,g:atur.jk==='p'?'p':'l',p:window.dipegang||'',e:window.siarTangkap||''});
   const kirim=()=>{terakhir=JSON.stringify(data());aku.set(data()).catch(salah)};
   const sambung=info.on('value',s=>{if(s.val()){aku.onDisconnect().remove();kirim()}});
   const terima=ref.on('value',s=>{
@@ -384,7 +384,8 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
     ayun(saya,jalan);
     if(t-waktu>.2&&JSON.stringify(data())!==terakhir){waktu=t;kirim()}
     for(const k in lain){const o=lain[k],q=o.g.position,dx=(+o.tuju.x||0)-q.x,dz=(+o.tuju.z||0)-q.z;
-      q.x+=dx*Math.min(1,dt*8);q.z+=dz*Math.min(1,dt*8);o.g.rotation.y=+o.tuju.r||0;ayun(o,Math.hypot(dx,dz)>.08);window.aturPegang?.(T,o.g,o.tuju.p||null)}
+      q.x+=dx*Math.min(1,dt*8);q.z+=dz*Math.min(1,dt*8);o.g.rotation.y=+o.tuju.r||0;ayun(o,Math.hypot(dx,dz)>.08);window.aturPegang?.(T,o.g,o.tuju.p||null);
+      if(o.tuju.e!==o.e){const baru=o.e!==undefined;o.e=o.tuju.e;if(baru&&o.e)window.efekOrang?.(o.e,o.g,o.tuju.n)}}
     pancing.update(t,dt);
     aksi.hidden=!pancing.sibuk&&!arahAir();
     const v=geo.attributes.position;
