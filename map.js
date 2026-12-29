@@ -69,18 +69,24 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
   // tekstur daun digambar putih-abu, lalu diberi warna per pohon
   const tekstur=(w,h,isi)=>{const c=document.createElement('canvas');c.width=w;c.height=h;isi(c.getContext('2d'));const t=new T.CanvasTexture(c);t.anisotropy=4;return t};
   const lembar=(x,cx,cy,p,l,a,terang)=>{
-    x.save();x.translate(cx,cy);x.rotate(a);x.fillStyle=`hsl(0,0%,${terang}%)`;x.strokeStyle='#666';x.lineWidth=2.5;
+    x.save();x.translate(cx,cy);x.rotate(a);x.fillStyle=`hsl(0,0%,${terang}%)`;x.strokeStyle='#bcbcbc';x.lineWidth=2;
     x.beginPath();x.moveTo(-p,0);x.quadraticCurveTo(0,-l,p,0);x.quadraticCurveTo(0,l,-p,0);x.fill();x.stroke();
     x.beginPath();x.moveTo(-p,0);x.lineTo(p*.6,0);x.stroke();x.restore();
   };
   const TEKS={
-    daun:tekstur(256,256,x=>{for(let i=0;i<95;i++){const a=i*2.39996,r=Math.sqrt((i+.5)/95)*98;lembar(x,128+Math.cos(a)*r,128+Math.sin(a)*r,27,19,a+acakDaun(i)-.5,66+acakDaun(i+7)*34)}}),
-    jarum:tekstur(256,128,x=>{x.lineCap='round';for(let i=0;i<150;i++){const u=i/150*225+6,k=i%2?1:-1,p=54*(1-u/330)*(.7+acakDaun(i)*.4);x.strokeStyle=`hsl(0,0%,${62+acakDaun(i+3)*38}%)`;x.lineWidth=5;x.beginPath();x.moveTo(u,64);x.lineTo(u+24,64+k*p);x.stroke()}x.strokeStyle='#777';x.lineWidth=7;x.beginPath();x.moveTo(0,64);x.lineTo(235,64);x.stroke()}),
+    daun:tekstur(256,256,x=>{for(let i=0;i<58;i++){const a=i*2.39996,r=Math.sqrt((i+.5)/58)*92;lembar(x,128+Math.cos(a)*r,128+Math.sin(a)*r,34,27,a+acakDaun(i)-.5,80+acakDaun(i+7)*20)}}),
+    jarum:tekstur(256,128,x=>{x.lineCap='round';for(let i=0;i<150;i++){const u=i/150*225+6,k=i%2?1:-1,p=54*(1-u/330)*(.7+acakDaun(i)*.4);x.strokeStyle=`hsl(0,0%,${62+acakDaun(i+3)*38}%)`;x.lineWidth=5;x.beginPath();x.moveTo(u,64);x.lineTo(u+24,64+k*p);x.stroke()}x.strokeStyle='#c8c8c8';x.lineWidth=7;x.beginPath();x.moveTo(0,64);x.lineTo(235,64);x.stroke()}),
     pelepah:tekstur(512,128,x=>{for(let i=0;i<30;i++){const u=18+i*15.5,p=33*Math.sin(Math.PI*(i+2)/34)+7;[-1,1].forEach(k=>lembar(x,u+p*.65,64+k*p*.82,p,7,k*.9,70+acakDaun(i*k+40)*30))}x.strokeStyle='#ddd';x.lineWidth=6;x.beginPath();x.moveTo(0,64);x.lineTo(500,64);x.stroke()})
   };
-  const bahanDaun={};for(const k in TEKS)bahanDaun[k]=new T.MeshBasicMaterial({map:TEKS[k],vertexColors:true,alphaTest:.45,side:T.DoubleSide});
+  const tembus={batas:{value:10},layar:{value:new T.Vector2(1,1)}};
+  const tembusPandang=m=>{m.onBeforeCompile=sh=>{
+    Object.assign(sh.uniforms,tembus);
+    sh.vertexShader='varying float vDalam;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvDalam=-mvPosition.z;');
+    sh.fragmentShader='uniform float batas;uniform vec2 layar;varying float vDalam;\n'+sh.fragmentShader.replace('void main() {','void main() {\nvec2 j=(gl_FragCoord.xy/layar-vec2(.5,.45))*vec2(layar.x/layar.y,1.);\nif(vDalam<batas&&length(j*vec2(.75,1.))<.45&&mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y)*2.,5.)>.5)discard;');
+  };return m};
+  const bahanDaun={};for(const k in TEKS)bahanDaun[k]=['#ffffff','#f4ffb8','#c6f2e6'].map(w=>tembusPandang(new T.MeshBasicMaterial({color:w,map:TEKS[k],vertexColors:true,alphaTest:.45,side:T.DoubleSide})));
   const matahari=V3(-.45,.75,.5).normalize(),kosong=()=>({p:[],u:[],w:[]}),UV=[[0,0],[1,0],[1,1],[0,1]];
-  const rona=(warna,f)=>new T.Color(warna).multiplyScalar(f);
+  const rona=(warna,f)=>new T.Color(warna).multiplyScalar(f),hangat=new T.Color(0xe6ff6e),teduh=new T.Color(0x12604f);
   const segi=(d,P,W,U=UV)=>[0,1,2,0,2,3].forEach(i=>{d.p.push(P[i].x,P[i].y,P[i].z);d.u.push(...U[i]);d.w.push(W[i].r,W[i].g,W[i].b)});
   const buatGeo=d=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(d.p,3));g.setAttribute('uv',new T.Float32BufferAttribute(d.u,2));g.setAttribute('color',new T.Float32BufferAttribute(d.w,3));return g};
   // gumpalan tajuk dari lembaran rumpun daun
@@ -89,32 +95,31 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
       const a=i*2.39996,h=1-2*(i+.5)/n,l=Math.sqrt(1-h*h),arah=V3(Math.cos(a)*l,h,Math.sin(a)*l),pusat=arah.clone().multiplyScalar(r*.82).add(V3(x,y,z));
       const t=V3(-arah.z,0,arah.x).normalize().applyAxisAngle(arah,acakDaun(i+x*9)*6.3),b=arah.clone().cross(t),s=r*.68;
       const P=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([p,q])=>pusat.clone().addScaledVector(t,p*s).addScaledVector(b,q*s));
-      const f=.68+.42*Math.max(0,arah.dot(matahari))+.22*(h+1)/2+(acakDaun(i*3+y)-.5)*.14;
-      segi(d,P,P.map(q=>rona(warna,f*(1+(q.y-pusat.y)*.12))));
+      const c=new T.Color(warna).lerp(hangat,Math.max(0,arah.dot(matahari))*.62).lerp(teduh,Math.max(0,.35-h)*.52).multiplyScalar(.98+(acakDaun(i*3+y)-.5)*.1);
+      segi(d,P,P.map(q=>c.clone().multiplyScalar(1+(q.y-pusat.y)*.14)));
     }
   };
   const rimbun=bunga=>{
     const d=kosong(),b=[[batang(.2,.4,2.5,0,1.25,0),0x8a5832]];
-    for(let k=0;k<5;k++){const a=k*1.256,akar=new T.ConeGeometry(.16,.8,5);akar.rotateZ(-1.8);akar.rotateY(a);b.push([taruh(akar,Math.cos(a)*.47,.15,-Math.sin(a)*.47),0x6b3f22])}
     [[-.85,1.75],[.75,2.05]].forEach(([m,y])=>{const c=batang(.07,.14,1.4,0,.6,0);c.rotateZ(m);b.push([taruh(c,0,y-.4,0),0x7a4a28])});
     [[0,3.35,0,1.15],[1.05,2.95,.15,.85],[-1.05,3,-.1,.9],[.15,2.9,1,.82],[-.15,3,-1,.82],[.25,4.25,.1,.85],[-.7,3.9,.55,.65],[.75,3.8,-.55,.65]].forEach(([x,y,z,r],i)=>{
-      b.push([gumpal(r*.62,x,y,z),0x24763a,1]);
-      tajuk(d,x,y,z,r,[0x49b84c,0x3da648,0x55c455,0x5ecb52,0x3b9f4a,0x7ad65c,0x67ce58,0x46ad4b][i],17);
+      b.push([gumpal(r*.62,x,y,z),0x379a4a,1]);
+      tajuk(d,x,y,z,r,[0x64d44f,0x55c24b,0x74df55,0x7ee556,0x52bd4e,0x9bef62,0x89e95c,0x60cb4c][i],17);
     });
-    for(let i=0;i<(bunga?36:8);i++){
+    for(let i=0;i<(bunga?36:0);i++){
       const a=i*2.4,h=-.5+i/(bunga?36:8)*1.45,r=Math.sqrt(1-h*h*.6)*1.85;
-      b.push([gumpal(bunga?.14:.15,Math.cos(a)*r,3.35+h*1.05,Math.sin(a)*r,0),bunga?(i%3?bunga:0xffd93d):0xff9f1a]);
+      b.push([gumpal(bunga?.14:.15,Math.cos(a)*r,3.35+h*1.05,Math.sin(a)*r,0),(i%3?bunga:0xffd93d)]);
     }
     return[b,d,'daun'];
   };
   const pinus=()=>{
-    const d=kosong(),b=[[batang(.14,.36,4,0,2,0),0x6e4422],[taruh(new T.ConeGeometry(.6,3.4,9),0,3,0),0x14532f,1]];
+    const d=kosong(),b=[[batang(.14,.36,4,0,2,0),0x6e4422],[taruh(new T.ConeGeometry(.6,3.4,9),0,3,0),0x247a46,1]];
     for(let l=0;l<8;l++){
-      const r=1.95-l*.21,y=1.5+l*.47,warna=[0x1f7a47,0x23844c,0x289052,0x2d9b57,0x33a65c,0x3bb262,0x45be69,0x52ca72][l];
+      const r=1.95-l*.21,y=1.5+l*.47,warna=[0x2f9a58,0x35a45b,0x3cae5f,0x43b863,0x4cc269,0x57cc6f,0x64d677,0x74e183][l];
       for(let k=0;k<11;k++){
         const a=k*6.283/11+l*.6,arah=V3(Math.cos(a),0,Math.sin(a)),sisi=V3(-arah.z,0,arah.x),L=r*(.88+acakDaun(l*11+k)*.24);
-        const I=V3(0,y+.38,0),O=arah.clone().multiplyScalar(L).setY(y-.22),w=L*.34+.08,f=.85+.35*Math.max(0,arah.dot(matahari));
-        segi(d,[I.clone().addScaledVector(sisi,-.14),O.clone().addScaledVector(sisi,-w),O.clone().addScaledVector(sisi,w),I.clone().addScaledVector(sisi,.14)],[rona(warna,f*.66),rona(warna,f*1.2),rona(warna,f*1.2),rona(warna,f*.66)]);
+        const I=V3(0,y+.38,0),O=arah.clone().multiplyScalar(L).setY(y-.22),w=L*.34+.08,f=.98,cw=new T.Color(warna).lerp(hangat,Math.max(0,arah.dot(matahari))*.42).lerp(teduh,Math.max(0,.45-l*.11));
+        segi(d,[I.clone().addScaledVector(sisi,-.14),O.clone().addScaledVector(sisi,-w),O.clone().addScaledVector(sisi,w),I.clone().addScaledVector(sisi,.14)],[rona(cw,f*.64),rona(cw,f*1.2),rona(cw,f*1.2),rona(cw,f*.64)]);
       }
     }
     [0,1.57].forEach(a=>{const t=V3(Math.cos(a)*.34,0,Math.sin(a)*.34),B=V3(0,4.9,0),A=V3(0,5.8,0),c=rona(0x55cc74,1.1);
@@ -144,23 +149,25 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
   const susun=([b,d,jenisDaun])=>[...gabung(b),buatGeo(d),jenisDaun];
   const ASLI={pinus:susun(pinus()),rimbun:susun(rimbun()),bunga:susun(rimbun(peta==='bunaken'?0xff6f91:0xe8382f)),palem:susun(palma()),semak:susun(semak())};
   const kulit=new T.MeshToonMaterial({vertexColors:true,side:T.DoubleSide}),tepi=new T.MeshBasicMaterial({color:0x0d2a33,side:T.BackSide});
-  const bayang=new T.CircleGeometry(1.5,16),gelap=new T.MeshBasicMaterial({color:0,transparent:true,opacity:.2,depthWrite:false});
+  tembusPandang(kulit);
+  const tepiPohon=tembusPandang(tepi.clone());tepiPohon.color.set(0x3d2a14);
+  const bayang=new T.CircleGeometry(2.1,20),gelap=new T.MeshBasicMaterial({color:0,map:tekstur(64,64,x=>{const r=x.createRadialGradient(32,32,5,32,32,32);r.addColorStop(0,'#000');r.addColorStop(1,'#0000');x.fillStyle=r;x.fillRect(0,0,64,64)}),transparent:true,opacity:.45,depthWrite:false});
   const goyang=[],JENIS={toba:['pinus','pinus','rimbun'],ampat:['palem','palem','rimbun'],bunaken:['palem','bunga','palem'],musi:['rimbun','bunga','palem']}[peta];
   function tanam(jenis,x,y,z,u,dekat=true){
     const g=new T.Group(),[isi,luar,daun,jenisDaun]=ASLI[jenis];
-    g.add(new T.Mesh(isi,kulit),new T.Mesh(daun,bahanDaun[jenisDaun]));g.position.set(x,y,z);g.scale.setScalar(u);g.rotation.y=acak()*6.3;S.add(g);
+    g.add(new T.Mesh(isi,kulit),new T.Mesh(daun,bahanDaun[jenisDaun][Math.abs(Math.round(x*7+z*3))%3]));g.position.set(x,y,z);g.scale.setScalar(u);g.rotation.y=acak()*6.3;S.add(g);
     if(!dekat)return;
-    g.add(new T.Mesh(luar,tepi));
+    g.add(new T.Mesh(luar,tepiPohon));
     const b=new T.Mesh(bayang,gelap);b.rotation.x=-Math.PI/2;b.position.set(x,y+.04,z);b.scale.setScalar(u*(jenis==='semak'?.5:1));S.add(b);
     goyang.push([g,x+z]);
   }
-  for(let i=0;i<46;i++){
-    const a=acak()*7,r=7+acak()*11.5,x=Math.cos(a)*r,z=Math.sin(a)*r;
+  for(let i=0;i<30;i++){
+    const a=acak()*7,r=9+acak()*9.5,x=Math.cos(a)*r,z=Math.sin(a)*r;
     if(Math.abs(z)<3||(Math.abs(x)<3&&z<0)||Math.hypot(x+8,z+8)<5||Math.hypot(x-13,z+4)<5.2||Math.hypot(x+13,z+4)<4.6||(peta==='toba'&&(Math.hypot(x-9,z+9)<5||Math.hypot(x+4,z+4)<2||Math.hypot(x-4.5,z+3)<2.5)))continue;
     halang.push([x,z,.6]);
-    tanam(JENIS[i%3],x,.5,z,.85+acak()*.35);
+    tanam(JENIS[i%3],x,.5,z,.66+acak()*.24);
   }
-  for(let i=0;i<40;i++){const a=acak()*7,r=6+acak()*13,x=Math.cos(a)*r,z=Math.sin(a)*r;
+  for(let i=0;i<28;i++){const a=acak()*7,r=6+acak()*13,x=Math.cos(a)*r,z=Math.sin(a)*r;
     if(Math.abs(z)<2.5||(Math.abs(x)<2.5&&z<0)||Math.hypot(x-13,z+4)<4.3||Math.hypot(x+13,z+4)<3.9||Math.hypot(x-9,z+9)<4||Math.hypot(x-4.5,z+3)<2.5||Math.hypot(x+4,z+4)<2||halang.some(([hx,hz,hr])=>Math.hypot(x-hx,z-hz)<hr+.8))continue;
     tanam('semak',x,.5,z,.5+acak()*.4);
   }
@@ -448,6 +455,7 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
     goyang.forEach(([o,f])=>{o.rotation.z=Math.sin(t*1.4+f)*.03;o.rotation.x=Math.sin(t*1.1+f)*.02});
     const sx=Math.sin(yaw),sz=Math.cos(yaw),h=Math.cos(tilt)*jarak;
     C.position.set(pos.x+sx*h,pos.y+Math.sin(tilt)*jarak,pos.z+sz*h);C.lookAt(pos.x-sx*3,pos.y+2,pos.z-sz*3);
+    tembus.batas.value=C.position.distanceTo(pos)-2;R.getDrawingBufferSize(tembus.layar.value);
     R.render(S,C);
   })();
 
