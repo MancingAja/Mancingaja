@@ -49,18 +49,19 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
   if(peta!=='toba'){balok(5,2.6,4,0xf3d9a4,-8,1.8,-8);bentuk(new T.ConeGeometry(4.2,2.4,4),0xd9342b,-8,4.3,-8).rotation.y=Math.PI/4;balok(1.1,1.7,.1,0x6e4421,-8,1.35,-5.95);}
   // pohon: tiap jenis digabung jadi satu bentuk supaya tetap ringan
   const gabung=bagian=>{
-    const P=[],N=[],W=[],G=[],c=new T.Color();
+    const P=[],N=[],W=[],G=[],U=[],c=new T.Color();
     bagian.forEach(([geo,warna,tanpaTepi])=>{
       const g=geo.index?geo.toNonIndexed():geo;g.computeBoundingBox();c.set(warna);
       const p=g.attributes.position,n=g.attributes.normal,u=g.boundingBox.getSize(new T.Vector3()),o=g.boundingBox.getCenter(new T.Vector3());
       for(let i=0;i<p.count;i++){
-        const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+        const x=p.getX(i),y=p.getY(i),z=p.getZ(i),uv=g.attributes.uv,kayu=geo.type==='CylinderGeometry';
+        U.push(uv?(kayu?uv.getX(i)*.49:.76+uv.getX(i)*.23):.87,uv?uv.getY(i):.5);
         P.push(x,y,z);N.push(n.getX(i),n.getY(i),n.getZ(i));const f=.72+.52*(y-g.boundingBox.min.y)/Math.max(u.y,.01);W.push(Math.min(1,c.r*f),Math.min(1,c.g*f),Math.min(1,c.b*f));
         if(!tanpaTepi)G.push(o.x+(x-o.x)*(1+.11/Math.max(u.x,.5)),o.y+(y-o.y)*(1+.11/Math.max(u.y,.5)),o.z+(z-o.z)*(1+.11/Math.max(u.z,.5)));
       }
     });
-    const buat=d=>{const g=new T.BufferGeometry();for(const k in d)g.setAttribute(k,new T.Float32BufferAttribute(d[k],3));return g};
-    return[buat({position:P,normal:N,color:W}),buat({position:G})];
+    const buat=d=>{const g=new T.BufferGeometry();for(const k in d)g.setAttribute(k,new T.Float32BufferAttribute(d[k],k==='uv'?2:3));return g};
+    return[buat({position:P,normal:N,color:W,uv:U}),buat({position:G})];
   };
   const taruh=(g,x,y,z)=>{g.translate(x,y,z);return g};
   const batang=(a,b,h,x,y,z)=>taruh(new T.CylinderGeometry(a,b,h,8),x,y,z);
@@ -69,13 +70,28 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
   // tekstur daun digambar putih-abu, lalu diberi warna per pohon
   const tekstur=(w,h,isi)=>{const c=document.createElement('canvas');c.width=w;c.height=h;isi(c.getContext('2d'));const t=new T.CanvasTexture(c);t.anisotropy=4;return t};
   const lembar=(x,cx,cy,p,l,a,terang)=>{
-    x.save();x.translate(cx,cy);x.rotate(a);x.fillStyle=`hsl(0,0%,${terang}%)`;x.strokeStyle='#bcbcbc';x.lineWidth=2;
+    x.save();x.translate(cx,cy);x.rotate(a);
+    const gr=x.createLinearGradient(-p,0,p,0);gr.addColorStop(0,`hsl(0,0%,${terang-28}%)`);gr.addColorStop(.55,`hsl(0,0%,${terang-4}%)`);gr.addColorStop(1,`hsl(0,0%,${Math.min(100,terang+6)}%)`);
+    x.fillStyle=gr;x.strokeStyle='#999';x.lineWidth=2;
     x.beginPath();x.moveTo(-p,0);x.quadraticCurveTo(0,-l,p,0);x.quadraticCurveTo(0,l,-p,0);x.fill();x.stroke();
-    x.beginPath();x.moveTo(-p,0);x.lineTo(p*.6,0);x.stroke();x.restore();
+    x.fillStyle='rgba(0,0,0,.12)';x.beginPath();x.moveTo(-p,0);x.quadraticCurveTo(0,l,p,0);x.fill();
+    x.strokeStyle='#fff';x.lineWidth=1.8;x.beginPath();x.moveTo(-p,0);x.lineTo(p*.75,0);x.stroke();
+    x.strokeStyle='rgba(90,90,90,.45)';x.lineWidth=1.2;x.beginPath();
+    for(const u of[-.45,-.1,.25])for(const k of[-1,1]){x.moveTo(p*u,0);x.lineTo(p*(u+.28),k*l*.3)}
+    x.stroke();x.restore();
   };
+  // kiri: serat kulit kayu, kanan: bintik halus untuk kulit buah
+  const serat=tekstur(512,256,x=>{
+    x.fillStyle='#d8d8d8';x.fillRect(0,0,256,256);x.fillStyle='#fff';x.fillRect(256,0,256,256);x.lineCap='round';
+    for(let i=0;i<80;i++){const px=acakDaun(i)*256,py=acakDaun(i+200)*256,pj=30+acakDaun(i+400)*90;
+      x.strokeStyle=i%3?'#8d8d8d':'#fbfbfb';x.lineWidth=2+acakDaun(i+600)*5;x.beginPath();x.moveTo(px,py);x.bezierCurveTo(px+7,py+pj*.3,px-7,py+pj*.7,px+2,py+pj);x.stroke()}
+    x.strokeStyle='#777';x.lineWidth=3;for(let i=0;i<9;i++){const px=acakDaun(i+800)*226,py=acakDaun(i+900)*226;x.beginPath();x.ellipse(px+14,py+14,6,11,0,0,7);x.stroke()}
+    x.fillStyle='#777';x.fillRect(0,244,256,12);
+    for(let i=0;i<500;i++){x.fillStyle=i%4?'rgba(0,0,0,.09)':'rgba(255,255,255,.9)';x.beginPath();x.arc(262+acakDaun(i+1000)*244,acakDaun(i+1600)*256,1.5+acakDaun(i+2200)*2,0,7);x.fill()}
+  });
   const TEKS={
     daun:tekstur(256,256,x=>{for(let i=0;i<58;i++){const a=i*2.39996,r=Math.sqrt((i+.5)/58)*92;lembar(x,128+Math.cos(a)*r,128+Math.sin(a)*r,34,27,a+acakDaun(i)-.5,80+acakDaun(i+7)*20)}}),
-    jarum:tekstur(256,128,x=>{x.lineCap='round';for(let i=0;i<150;i++){const u=i/150*225+6,k=i%2?1:-1,p=54*(1-u/330)*(.7+acakDaun(i)*.4);x.strokeStyle=`hsl(0,0%,${62+acakDaun(i+3)*38}%)`;x.lineWidth=5;x.beginPath();x.moveTo(u,64);x.lineTo(u+24,64+k*p);x.stroke()}x.strokeStyle='#c8c8c8';x.lineWidth=7;x.beginPath();x.moveTo(0,64);x.lineTo(235,64);x.stroke()}),
+    jarum:tekstur(256,128,x=>{x.lineCap='round';for(let i=0;i<150;i++){const u=i/150*225+6,k=i%2?1:-1,p=54*(1-u/330)*(.7+acakDaun(i)*.4);x.strokeStyle=`hsl(0,0%,${62+acakDaun(i+3)*38}%)`;x.lineWidth=5;x.beginPath();x.moveTo(u,64);x.lineTo(u+24,64+k*p);x.stroke()}x.strokeStyle='#c8c8c8';x.lineWidth=7;x.beginPath();x.moveTo(0,64);x.lineTo(235,64);x.stroke();x.strokeStyle='#fff';x.lineWidth=1.6;for(let i=0;i<70;i++){const u=i*3.2+8,k=i%2?1:-1;x.beginPath();x.moveTo(u,64);x.lineTo(u+26,64+k*42*(1-u/330));x.stroke()}}),
     pelepah:tekstur(512,128,x=>{for(let i=0;i<30;i++){const u=18+i*15.5,p=33*Math.sin(Math.PI*(i+2)/34)+7;[-1,1].forEach(k=>lembar(x,u+p*.65,64+k*p*.82,p,7,k*.9,70+acakDaun(i*k+40)*30))}x.strokeStyle='#ddd';x.lineWidth=6;x.beginPath();x.moveTo(0,64);x.lineTo(500,64);x.stroke()})
   };
   const tembus={batas:{value:10},layar:{value:new T.Vector2(1,1)}};
@@ -162,7 +178,7 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
   };
   const susun=([b,d,jenisDaun])=>[...gabung(b),buatGeo(d),jenisDaun];
   const ASLI={pinus:susun(pinus()),rimbun:susun(rimbun()),bunga:susun(rimbun(peta==='bunaken'?0xff6f91:0xe8382f)),palem:susun(palma()),semak:susun(semak())};
-  const kulit=new T.MeshToonMaterial({vertexColors:true,side:T.DoubleSide}),tepi=new T.MeshBasicMaterial({color:0x0d2a33,side:T.BackSide});
+  const kulit=new T.MeshToonMaterial({vertexColors:true,side:T.DoubleSide,map:serat}),tepi=new T.MeshBasicMaterial({color:0x0d2a33,side:T.BackSide});
   tembusPandang(kulit);
   const tepiPohon=tembusPandang(tepi.clone());tepiPohon.color.set(0x3d2a14);
   const bayang=new T.CircleGeometry(2.1,20),gelap=new T.MeshBasicMaterial({color:0,map:tekstur(64,64,x=>{const r=x.createRadialGradient(32,32,5,32,32,32);r.addColorStop(0,'#000');r.addColorStop(1,'#0000');x.fillStyle=r;x.fillRect(0,0,64,64)}),transparent:true,opacity:.45,depthWrite:false});
