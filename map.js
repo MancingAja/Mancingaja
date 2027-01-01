@@ -39,10 +39,6 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
   const air=new T.Mesh(geo,new T.MeshPhongMaterial({color:M.air,shininess:60,flatShading:true}));air.rotation.x=-Math.PI/2;S.add(air);
   silinder(22,23,.7,M.pasir,0,0,0,S,48);silinder(19.5,20,.3,M.tanah,0,.35,0,S,48);
   const dermaga=[[1,0],[-1,0],[0,-1]];
-  dermaga.forEach(([a,b])=>{
-    for(let d=19;d<=30;d+=.8)balok(a?.72:3,.2,a?3:.72,d*5%2<1?0xb9773a:0xa5662f,a*d,.4,b*d);
-    [23,27,30].forEach(d=>[-1.4,1.4].forEach(s=>silinder(.18,.18,1.8,0x6e4421,a*d+(a?0:s),0,b*d+(a?s:0))));
-  });
 
   // pohon, batu, rumah
   const halang=[[-8,-8,3.7],[13,-4,2.8],[-13,-4,2.4]],palem=peta==='ampat'||peta==='bunaken';
@@ -400,6 +396,49 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
     // lentera dan pot tanaman
     pipa(.1,.13,.24,0xfff0a0,.68,2.55,1.74,false).material=new T.MeshBasicMaterial({color:0xfff0a0});pipa(.03,.17,.1,R2.tiang,.68,2.72,1.74,false);
     [-1.25,1.25].forEach(x=>{pipa(.28,.2,.45,0xb5603a,x,.22,3.2);[[0,.66,0,.3],[.18,.55,.1,.2],[-.16,.56,-.06,.22]].forEach(([a,b,c,rr])=>bulat(rr,0x3fa64a,x+a,b,3.2+c,true));bulat(.08,0xff6f91,x+.05,.95,3.3)});
+  }
+
+  // dermaga kayu bertekstur, warnanya mengikuti map
+  {
+    const KAYUD={toba:0x9c6b41,ampat:0xbd8a55,bunaken:0xc9aa7d,musi:0x9d5c3a}[peta];
+    const urat=tekstur(128,512,x=>{
+      x.fillStyle='#fff';x.fillRect(0,0,128,512);
+      for(let i=0;i<34;i++){const px=acakDaun(i+500)*128;x.strokeStyle=i%4?'rgba(90,50,20,.34)':'rgba(60,30,10,.58)';x.lineWidth=1+acakDaun(i+530)*3;x.beginPath();x.moveTo(px,0);for(let y=0;y<=512;y+=32)x.lineTo(px+Math.sin(y*.02+i)*5,y);x.stroke()}
+      x.strokeStyle='rgba(60,30,10,.65)';x.lineWidth=3;for(let i=0;i<3;i++){const px=22+acakDaun(i+560)*84,py=90+i*150;for(const r of[13,8,3]){x.beginPath();x.ellipse(px,py,r*.7,r*1.6,0,0,7);x.stroke()}}
+      x.fillStyle='rgba(40,25,10,.8)';for(const px of[34,94])for(const py of[36,476]){x.beginPath();x.arc(px,py,7,0,7);x.fill()}
+      x.fillStyle='rgba(50,28,10,.4)';x.fillRect(0,0,7,512);x.fillRect(121,0,7,512);x.fillRect(0,0,128,9);x.fillRect(0,503,128,9);
+    });
+    const kayuM=new T.MeshToonMaterial({color:KAYUD,map:urat}),tiangM=new T.MeshToonMaterial({color:new T.Color(KAYUD).multiplyScalar(.74),map:urat}),tali=m(0xdcc38c);
+    const N=24,papanI=new T.InstancedMesh(new T.BoxGeometry(.43,.14,3),kayuM,N*3),o=new T.Object3D(),k=new T.Color();papanI.frustumCulled=false;
+    const buih=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.55,side:T.DoubleSide,depthWrite:false});
+    dermaga.forEach(([a,b],q)=>{
+      const g=new T.Group();g.rotation.y=Math.atan2(-b,a);S.add(g);
+      const pasang=(geo,mat,x,y,z,induk=g)=>{const isi=new T.Mesh(geo,mat);isi.position.set(x,y,z);induk.add(isi);return isi};
+      for(let i=0;i<N;i++){
+        const d=19.2+i*.47,j=q*N+i,l=.84+acakDaun(j+80)*.28;
+        o.position.set(a*d,.43+acakDaun(j)*.012,b*d);o.rotation.set(0,g.rotation.y+i%2*Math.PI+(acakDaun(j+40)-.5)*.035,0);o.updateMatrix();
+        papanI.setMatrixAt(j,o.matrix);papanI.setColorAt(j,k.setRGB(l,l,l));
+      }
+      const deret=[21,24,27,30.1];
+      [-1.25,1.25].forEach(z=>pasang(new T.BoxGeometry(11.2,.2,.22),tiangM,24.5,.26,z));
+      [-1.62,1.62].forEach(z=>{
+        deret.forEach((x,i)=>{
+          const t=pasang(new T.CylinderGeometry(.17,.21,2.1,12),tiangM,x,.1,z);
+          if(!atur.hemat){const e=new T.Mesh(t.geometry,tepi);e.scale.set(1.14,1.01,1.14);t.add(e)}
+          pasang(new T.CylinderGeometry(.2,.2,.08,12),kayuM,x,1.18,z);
+          [.86,.94].forEach(y=>{pasang(new T.TorusGeometry(.19,.038,6,14),tali,x,y,z).rotation.x=Math.PI/2});
+          pasang(new T.RingGeometry(.23,.4,16),buih,x,.2,z).rotation.x=-Math.PI/2;
+          if(i)pasang(new T.TubeGeometry(new T.QuadraticBezierCurve3(new T.Vector3(deret[i-1],.92,z),new T.Vector3((deret[i-1]+x)/2,.55,z),new T.Vector3(x,.92,z)),12,.035,6),tali,0,0,0);
+        });
+        pasang(new T.BoxGeometry(.24,.28,.24),new T.MeshBasicMaterial({color:0xffe9a0}),30.1,1.37,z);
+        pasang(new T.ConeGeometry(.25,.18,4),m(0x3b2a1a),30.1,1.6,z).rotation.y=Math.PI/4;
+      });
+      // gulungan tali dan ban pelampung
+      [.53,.6,.67].forEach((y,i)=>{pasang(new T.TorusGeometry(.26-i*.04,.042,6,18),tali,29.3,y,-1.18).rotation.x=Math.PI/2});
+      const ban=pasang(new T.TorusGeometry(.3,.09,8,20),m(0xe53935),27,.6,1.86);
+      for(let i=0;i<4;i++)pasang(new T.TorusGeometry(.3,.096,8,6,.45),m(0xffffff),0,0,0,ban).rotation.z=i*Math.PI/2+.6;
+    });
+    S.add(papanI);
   }
 
   // rumput: tanah bercorak lembut, jumbai melengkung bergerombol, bunga dan kerikil
