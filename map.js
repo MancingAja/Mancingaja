@@ -68,7 +68,7 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
   const gumpal=(r,x,y,z,d=1)=>taruh(new T.IcosahedronGeometry(r,d),x,y,z);
   const acakDaun=i=>{const v=Math.sin(i*12.9898)*43758.5453;return v-Math.floor(v)},V3=(x,y,z)=>new T.Vector3(x,y,z);
   // tekstur daun digambar putih-abu, lalu diberi warna per pohon
-  const tekstur=(w,h,isi)=>{const c=document.createElement('canvas');c.width=w;c.height=h;isi(c.getContext('2d'));const t=new T.CanvasTexture(c);t.anisotropy=4;return t};
+  const tajam=atur.hemat?1:2,tekstur=(w,h,isi)=>{const c=document.createElement('canvas');c.width=w*tajam;c.height=h*tajam;const x=c.getContext('2d');x.scale(tajam,tajam);isi(x);const t=new T.CanvasTexture(c);t.anisotropy=R.capabilities.getMaxAnisotropy();return t};
   const lembar=(x,cx,cy,p,l,a,terang)=>{
     x.save();x.translate(cx,cy);x.rotate(a);
     const gr=x.createLinearGradient(-p,0,p,0);gr.addColorStop(0,`hsl(0,0%,${terang-28}%)`);gr.addColorStop(.55,`hsl(0,0%,${terang-4}%)`);gr.addColorStop(1,`hsl(0,0%,${Math.min(100,terang+6)}%)`);
@@ -78,7 +78,9 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
     x.strokeStyle='#fff';x.lineWidth=1.8;x.beginPath();x.moveTo(-p,0);x.lineTo(p*.75,0);x.stroke();
     x.strokeStyle='rgba(90,90,90,.45)';x.lineWidth=1.2;x.beginPath();
     for(const u of[-.45,-.1,.25])for(const k of[-1,1]){x.moveTo(p*u,0);x.lineTo(p*(u+.28),k*l*.3)}
-    x.stroke();x.restore();
+    x.stroke();
+    x.fillStyle='rgba(60,60,60,.28)';for(const[u,v]of[[-.22,.13],[.31,-.11],[.08,.19],[-.05,-.17]]){x.beginPath();x.arc(p*u,l*v,.9,0,7);x.fill()}
+    x.restore();
   };
   // kiri: serat kulit kayu, kanan: bintik halus untuk kulit buah
   const serat=tekstur(512,256,x=>{
@@ -86,6 +88,7 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
     for(let i=0;i<80;i++){const px=acakDaun(i)*256,py=acakDaun(i+200)*256,pj=30+acakDaun(i+400)*90;
       x.strokeStyle=i%3?'#8d8d8d':'#fbfbfb';x.lineWidth=2+acakDaun(i+600)*5;x.beginPath();x.moveTo(px,py);x.bezierCurveTo(px+7,py+pj*.3,px-7,py+pj*.7,px+2,py+pj);x.stroke()}
     x.strokeStyle='#777';x.lineWidth=3;for(let i=0;i<9;i++){const px=acakDaun(i+800)*226,py=acakDaun(i+900)*226;x.beginPath();x.ellipse(px+14,py+14,6,11,0,0,7);x.stroke()}
+    for(let i=0;i<1100;i++){const px=acakDaun(i+3000)*256,py=acakDaun(i+4200)*256;x.strokeStyle=i%2?'rgba(70,70,70,.35)':'rgba(255,255,255,.55)';x.lineWidth=.8;x.beginPath();x.moveTo(px,py);x.lineTo(px+acakDaun(i)*2-1,py+3+acakDaun(i+9)*6);x.stroke()}
     x.fillStyle='#777';x.fillRect(0,244,256,12);
     for(let i=0;i<500;i++){x.fillStyle=i%4?'rgba(0,0,0,.09)':'rgba(255,255,255,.9)';x.beginPath();x.arc(262+acakDaun(i+1000)*244,acakDaun(i+1600)*256,1.5+acakDaun(i+2200)*2,0,7);x.fill()}
   });
@@ -108,7 +111,7 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
     sh.vertexShader='varying float vDalam;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvDalam=-mvPosition.z;');
     sh.fragmentShader='uniform float batas;uniform vec2 layar;varying float vDalam;\n'+sh.fragmentShader.replace('void main() {','void main() {\nvec2 j=(gl_FragCoord.xy/layar-vec2(.5,.45))*vec2(layar.x/layar.y,1.);\nif(vDalam<batas&&length(j*vec2(.75,1.))<.45&&mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y)*2.,5.)>.5)discard;');
   };return m};
-  const bahanDaun={};for(const k in TEKS)bahanDaun[k]=['#ffffff','#f4ffb8','#c6f2e6'].map(w=>tembusPandang(new T.MeshBasicMaterial({color:w,map:TEKS[k],vertexColors:true,alphaTest:.45,side:T.DoubleSide})));
+  const bahanDaun={};for(const k in TEKS)bahanDaun[k]=['#ffffff','#f4ffb8','#c6f2e6'].map(w=>tembusPandang(new T.MeshBasicMaterial({color:w,map:TEKS[k],vertexColors:true,alphaTest:.45,alphaToCoverage:true,side:T.DoubleSide})));
   const matahari=V3(-.45,.75,.5).normalize(),kosong=()=>({p:[],u:[],w:[]}),UV=[[0,0],[1,0],[1,1],[0,1]];
   const rona=(warna,f)=>new T.Color(warna).multiplyScalar(f),hangat=new T.Color(0xe6ff6e),teduh=new T.Color(0x12604f);
   const segi=(d,P,W,U=UV)=>[0,1,2,0,2,3].forEach(i=>{d.p.push(P[i].x,P[i].y,P[i].z);d.u.push(...U[i]);d.w.push(W[i].r,W[i].g,W[i].b)});
