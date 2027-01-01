@@ -45,8 +45,7 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
   });
 
   // pohon, batu, rumah
-  const halang=[[-8,-8,3.2],[13,-4,2.8],[-13,-4,2.4]],palem=peta==='ampat'||peta==='bunaken';
-  if(peta!=='toba'){balok(5,2.6,4,0xf3d9a4,-8,1.8,-8);bentuk(new T.ConeGeometry(4.2,2.4,4),0xd9342b,-8,4.3,-8).rotation.y=Math.PI/4;balok(1.1,1.7,.1,0x6e4421,-8,1.35,-5.95);}
+  const halang=[[-8,-8,3.7],[13,-4,2.8],[-13,-4,2.4]],palem=peta==='ampat'||peta==='bunaken';
   // pohon: tiap jenis digabung jadi satu bentuk supaya tetap ringan
   const gabung=bagian=>{
     const P=[],N=[],W=[],G=[],U=[],c=new T.Color();
@@ -333,6 +332,76 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
     for(let x=-42;x<=42;x+=12)silinder(.8,.8,4,0xbfc5d0,x,2,-42);
   }
 
+  // rumah panggung per map: Raja Ampat (jerami), Bunaken (sirap), Sungai Musi (limas)
+  if(peta!=='toba'){
+    const R2={ampat:{dinding:0xd3aa72,tiang:0x74492a,atap:0xc29c52,aksen:0x2f8f86,genteng:'jerami'},
+      bunaken:{dinding:0xf3ead6,tiang:0x6a5546,atap:0x4d7690,aksen:0x35698f,genteng:'sirap'},
+      musi:{dinding:0xab6a40,tiang:0x552a1e,atap:0x93362a,aksen:0xdca93a,genteng:'limas'}}[peta];
+    const rumahG=new T.Group();rumahG.position.set(-8,.5,-8);rumahG.rotation.y=.7;S.add(rumahG);
+    const papan=tekstur(256,256,x=>{x.fillStyle='#fff';x.fillRect(0,0,256,256);for(let i=0;i<8;i++){x.fillStyle=i%2?'rgba(0,0,0,.08)':'rgba(0,0,0,0)';x.fillRect(0,i*32,256,32);x.fillStyle='rgba(60,40,20,.5)';x.fillRect(0,i*32,256,3);x.fillRect(acakDaun(i)*220,i*32,3,32)}
+      x.strokeStyle='rgba(90,60,30,.22)';x.lineWidth=2;for(let i=0;i<90;i++){const px=acakDaun(i+20)*256,py=acakDaun(i+300)*256;x.beginPath();x.moveTo(px,py);x.quadraticCurveTo(px+18,py+3,px+40,py);x.stroke()}});
+    const genteng=tekstur(256,256,x=>{x.fillStyle='#fff';x.fillRect(0,0,256,256);
+      if(R2.genteng==='jerami'){for(let r=0;r<5;r++){x.fillStyle='rgba(70,45,10,.35)';x.fillRect(0,r*52+46,256,7);x.lineWidth=3;for(let i=0;i<70;i++){const px=acakDaun(r*70+i)*256;x.strokeStyle=i%2?'rgba(100,70,20,.5)':'rgba(255,255,255,.8)';x.beginPath();x.moveTo(px,r*52);x.lineTo(px+acakDaun(i+r)*10-5,r*52+46+acakDaun(i)*10);x.stroke()}}}
+      else for(let r=0;r<6;r++)for(let i=-1;i<7;i++){const px=i*40+(r%2)*20,py=r*43;x.fillStyle=(i+r)%3?'#fff':'#ddd';x.strokeStyle='rgba(0,0,0,.4)';x.lineWidth=4;x.beginPath();x.moveTo(px,py);x.lineTo(px,py+30);x.quadraticCurveTo(px+20,py+52,px+40,py+30);x.lineTo(px+40,py);x.fill();x.stroke()}});
+    papan.wrapS=papan.wrapT=genteng.wrapS=genteng.wrapT=T.RepeatWrapping;
+    const toonT=(w,map)=>new T.MeshToonMaterial({color:w,map,side:T.DoubleSide});
+    const pasang=(geo,mat,x,y,z,garis=true)=>{
+      const o=new T.Mesh(geo,mat);o.position.set(x,y,z);rumahG.add(o);
+      if(garis&&!atur.hemat){geo.computeBoundingBox();const u=geo.boundingBox.getSize(new T.Vector3()),e=new T.Mesh(geo,tepi);e.scale.set(1+.06/Math.max(u.x,.1),1+.06/Math.max(u.y,.1),1+.06/Math.max(u.z,.1));o.add(e)}
+      return o;
+    };
+    const blok=(w,h,d,warna,x,y,z,garis)=>pasang(new T.BoxGeometry(w,h,d),m(warna),x,y,z,garis);
+    const bulat=(r,warna,x,y,z,garis=false)=>pasang(new T.SphereGeometry(r,12,10),m(warna),x,y,z,garis);
+    const pipa=(a,b,h,warna,x,y,z,garis=true)=>pasang(new T.CylinderGeometry(a,b,h,10),m(warna),x,y,z,garis);
+    // tiang panggung, lantai, tangga
+    [-2.2,0,2.2].forEach(x=>[-1.4,.4,2.3].forEach(z=>{pipa(.15,.17,.75,R2.tiang,x,.38,z);pipa(.24,.28,.16,0x9aa3a8,x,.08,z,false)}));
+    blok(5,.2,4.7,R2.tiang,0,.78,.5);
+    for(let i=0;i<4;i++){blok(1.4,.12,.34,R2.dinding,0,.72-i*.21,3+i*.3);blok(.12,.2,.34,R2.tiang,-.74,.7-i*.21,3+i*.3,false);blok(.12,.2,.34,R2.tiang,.74,.7-i*.21,3+i*.3,false)}
+    // dinding papan dan tiang sudut
+    pasang(new T.BoxGeometry(4.3,2.2,3.1),toonT(R2.dinding,papan),0,1.98,0);
+    [-2.15,2.15].forEach(x=>[-1.55,1.55].forEach(z=>blok(.22,2.3,.22,R2.tiang,x,2,z)));
+    [.98,3.02].forEach(y=>blok(4.45,.14,3.24,R2.aksen,0,y,0,false));
+    // pintu
+    blok(1.04,1.72,.1,R2.tiang,0,1.74,1.58);blok(.8,1.56,.1,R2.aksen,0,1.68,1.62,false);blok(.03,1.5,.02,R2.tiang,0,1.68,1.68,false);
+    [-.12,.12].forEach(x=>bulat(.05,0xffd21a,x,1.65,1.7));
+    // jendela berdaun dua dengan kotak bunga
+    const jendela=(x,z,putar)=>{
+      const j=new T.Group();j.position.set(x,2.05,z);j.rotation.y=putar;rumahG.add(j);
+      const taruhJ=(w,h,d,mat,px,py,pz)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),mat);o.position.set(px,py,pz);j.add(o);return o};
+      taruhJ(.88,.92,.08,m(R2.tiang),0,0,0);taruhJ(.72,.76,.04,new T.MeshBasicMaterial({color:0xffe7a3}),0,0,.04);
+      taruhJ(.05,.76,.03,m(R2.tiang),0,0,.07);taruhJ(.72,.05,.03,m(R2.tiang),0,0,.07);
+      [-1,1].forEach(k=>{const daunJ=taruhJ(.34,.86,.05,toonT(R2.aksen,papan),k*.62,0,.08);daunJ.rotation.y=k*.35});
+      taruhJ(.95,.2,.24,m(R2.tiang),0,-.6,.12);
+      [-.32,-.11,.11,.32].forEach((px,i)=>{const b=new T.Mesh(new T.SphereGeometry(.11,8,6),m(i%2?0xff6f91:0xffd23f));b.position.set(px,-.46,.14);j.add(b)});
+    };
+    jendela(-1.35,1.58,0);jendela(1.35,1.58,0);jendela(-2.18,0,-Math.PI/2);jendela(2.18,0,Math.PI/2);jendela(0,-1.58,Math.PI);
+    // teras: pagar dan tiang
+    [-2.35,-1.85,-1.35,-.85,.85,1.35,1.85,2.35].forEach(x=>blok(.1,.6,.1,R2.dinding,x,1.18,2.72,false));
+    [-1.6,1.6].forEach(x=>blok(1.62,.1,.14,R2.tiang,x,1.5,2.72));
+    [-2.35,-.82,.82,2.35].forEach(x=>pipa(.09,.11,2.2,R2.tiang,x,1.98,2.72));
+    // atap bertekstur
+    const limas=R2.genteng==='limas',L=5.5,D=5.4,H=1.9,y0=3.05,r=limas?2.4:L,zt=.4;
+    const titik=[[-L/2,0,D/2],[L/2,0,D/2],[L/2,0,-D/2],[-L/2,0,-D/2],[-r/2,H,0],[r/2,H,0]],pos=[],uv=[];
+    const muka=(idx,sumbu)=>idx.forEach(i=>{const p=titik[i];pos.push(...p);uv.push(p[sumbu]/1.5,p[1]/1.05)});
+    muka([0,1,5,0,5,4],0);muka([2,3,4,2,4,5],0);if(limas){muka([1,2,5],2);muka([3,0,4],2)}
+    const geoA=new T.BufferGeometry();geoA.setAttribute('position',new T.Float32BufferAttribute(pos,3));geoA.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geoA.computeVertexNormals();
+    pasang(geoA,toonT(R2.atap,genteng),0,y0,zt,false);
+    // tutup segitiga, lis, dan bubungan
+    if(!limas)[-2.15,2.15].forEach(x=>{
+      const tutup=new T.BufferGeometry().setFromPoints([new T.Vector3(x,y0,zt+2.2),new T.Vector3(x,y0,zt-2.2),new T.Vector3(x,y0+H*.81,zt)]);
+      tutup.computeVertexNormals();pasang(tutup,toonT(R2.dinding),0,0,0,false);bulat(.24,R2.aksen,x,y0+.65,zt,true);
+    });
+    [-1,1].forEach(k=>blok(L+.1,.16,.18,R2.aksen,0,y0,zt+k*D/2));
+    const bubung=pipa(.13,.13,r+.3,R2.tiang,0,y0+H,zt);bubung.rotation.z=Math.PI/2;
+    [-1,1].forEach(k=>{
+      if(limas){const t=pasang(new T.ConeGeometry(.16,.8,8),m(R2.aksen),k*(r/2+.15),y0+H+.34,zt);t.rotation.z=-k*.45}
+      else [-1,1].forEach(q=>{const papanMiring=blok(.18,.14,Math.hypot(D/2,H)+.15,R2.tiang,k*L/2,y0+H/2,zt+q*D/4,false);papanMiring.rotation.x=q*Math.atan2(H,D/2)});
+    });
+    // lentera dan pot tanaman
+    pipa(.1,.13,.24,0xfff0a0,.68,2.55,1.74,false).material=new T.MeshBasicMaterial({color:0xfff0a0});pipa(.03,.17,.1,R2.tiang,.68,2.72,1.74,false);
+    [-1.25,1.25].forEach(x=>{pipa(.28,.2,.45,0xb5603a,x,.22,3.2);[[0,.66,0,.3],[.18,.55,.1,.2],[-.16,.56,-.06,.22]].forEach(([a,b,c,rr])=>bulat(rr,0x3fa64a,x+a,b,3.2+c,true));bulat(.08,0xff6f91,x+.05,.95,3.3)});
+  }
+
   // rumput: tanah bercorak lembut, jumbai melengkung bergerombol, bunga dan kerikil
   const angin={value:0},injak={value:new T.Vector3()};
   {
@@ -375,7 +444,7 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
         transformed.x+=sin(angin*2.+asal.x*.6+asal.z*.8)*position.y*position.y*.55;
         transformed.y*=1.-.7*max(0.,1.-distance(asal.xz,injak.xz)/1.1);`);
     };
-    const tertutup=(x,z)=>Math.hypot(x,z)>19.4||Math.hypot(x+8,z+8)<3.4||Math.hypot(x-13,z+4)<3.5||Math.hypot(x+13,z+4)<3||(peta==='toba'&&(Math.abs(z)<1||(Math.abs(x)<1&&z<0)||Math.hypot(x-9,z+9)<3.4||Math.hypot(x+4,z+4)<1.4));
+    const tertutup=(x,z)=>Math.hypot(x,z)>19.4||Math.hypot(x+8,z+8)<4.1||Math.hypot(x-13,z+4)<3.5||Math.hypot(x+13,z+4)<3||(peta==='toba'&&(Math.abs(z)<1||(Math.abs(x)<1&&z<0)||Math.hypot(x-9,z+9)<3.4||Math.hypot(x+4,z+4)<1.4));
     const o=new T.Object3D(),k=new T.Color();
     // titik-titik bergerombol supaya tidak terlihat ditabur rata
     const gerombol=(jumlah,per,lebar)=>{const hasil=[];while(hasil.length<jumlah){const a=acak()*6.283,r=Math.sqrt(acak())*19,cx=Math.cos(a)*r,cz=Math.sin(a)*r;for(let i=0;i<per&&hasil.length<jumlah;i++){const x=cx+(acak()-.5)*lebar,z=cz+(acak()-.5)*lebar;if(!tertutup(x,z))hasil.push([x,z])}}return hasil};
