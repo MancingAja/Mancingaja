@@ -42,6 +42,8 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
 
   // pohon, batu, rumah
   const halang=[[-8,-8,3.7],[13,-4,2.8],[-13,-4,2.4]],palem=peta==='ampat'||peta==='bunaken';
+  const batuDarat=peta==='ampat'?[[-9,11.5,2],[10,11,1.8],[1.5,15.8,1.5]]:[];
+  halang.push(...batuDarat.map(([x,z,r])=>[x,z,r*1.15+.3]));
   // pohon: tiap jenis digabung jadi satu bentuk supaya tetap ringan
   const gabung=bagian=>{
     const P=[],N=[],W=[],G=[],U=[],c=new T.Color();
@@ -231,7 +233,7 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
   }
   for(let i=0;i<30;i++){
     const a=acak()*7,r=9+acak()*9.5,x=Math.cos(a)*r,z=Math.sin(a)*r;
-    if(Math.abs(z)<3||(Math.abs(x)<3&&z<0)||Math.hypot(x+8,z+8)<5||Math.hypot(x-13,z+4)<5.2||Math.hypot(x+13,z+4)<4.6||(peta==='toba'&&(Math.hypot(x-9,z+9)<5||Math.hypot(x+4,z+4)<2||Math.hypot(x-4.5,z+3)<2.5)))continue;
+    if(Math.abs(z)<3||(Math.abs(x)<3&&z<0)||batuDarat.some(([bx,bz,br])=>Math.hypot(x-bx,z-bz)<br+2)||Math.hypot(x+8,z+8)<5||Math.hypot(x-13,z+4)<5.2||Math.hypot(x+13,z+4)<4.6||(peta==='toba'&&(Math.hypot(x-9,z+9)<5||Math.hypot(x+4,z+4)<2||Math.hypot(x-4.5,z+3)<2.5)))continue;
     halang.push([x,z,.6]);
     tanam(JENIS[i%JENIS.length],x,.5,z,.66+acak()*.24);
   }
@@ -318,8 +320,46 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
       api.forEach((o,i)=>o.scale.y=1+Math.sin(t*11+i*2)*.18);
     });
   }
-  if(peta==='ampat')for(let i=0;i<22;i++){const a=acak()*7,r=34+acak()*24,x=Math.cos(a)*r,z=Math.min(Math.sin(a)*r,12),s=2+acak()*3;
-    bola(s,0x8d9bb0,x,0,z).scale.y=1.6;bola(s*.85,0x2f9a4a,x,s*1.25,z).scale.y=.6;tanam(i%2?'rimbun':'palem',x,s*1.6,z,s*.3,false)}
+  if(peta==='ampat'){ // pulau karst: batu kapur bertekstur dengan tajuk hijau
+    const kapur=tekstur(512,512,x=>{
+      x.fillStyle='#e8e4da';x.fillRect(0,0,512,512);
+      for(let i=0;i<90;i++){const px=acakDaun(i+11)*512,py=acakDaun(i+211)*380,p=50+acakDaun(i+411)*170;x.fillStyle=['rgba(90,85,75,.2)','rgba(255,255,255,.55)','rgba(150,120,80,.2)'][i%3];x.fillRect(px,py,4+acakDaun(i)*16,p)}
+      x.strokeStyle='rgba(60,55,50,.45)';x.lineWidth=2.5;for(let i=0;i<70;i++){let px=acakDaun(i+31)*512,py=acakDaun(i+131)*512;x.beginPath();x.moveTo(px,py);for(let k=0;k<5;k++){px+=acakDaun(i*7+k)*30-15;py+=acakDaun(i*9+k)*26;x.lineTo(px,py)}x.stroke()}
+      x.lineWidth=5;for(let y=70;y<512;y+=88){x.beginPath();for(let px=0;px<=512;px+=32)x.lineTo(px,y+Math.sin(px*.049+y)*9);x.stroke()}
+      for(let i=0;i<500;i++){const py=Math.pow(acakDaun(i+900),2.2)*330;x.fillStyle=i%2?'rgba(70,140,60,.5)':'rgba(120,175,70,.42)';x.beginPath();x.arc(acakDaun(i+1700)*512,py,3+acakDaun(i+50)*9,0,7);x.fill()}
+      x.fillStyle='rgba(40,70,70,.4)';x.fillRect(0,440,512,72);
+    });
+    kapur.wrapS=T.RepeatWrapping;kapur.repeat.x=2;
+    const batuM=new T.MeshToonMaterial({color:0xc9cdc4,map:kapur}),hijauD=new T.MeshBasicMaterial({map:TEKS.daun,vertexColors:true,alphaTest:.45,side:T.DoubleSide});
+    const karst=(px,pz,r,dekat)=>{
+      const g=new T.Group();g.position.set(px,0,pz);g.rotation.y=acak()*6.3;S.add(g);
+      const h=r*2.3,sel=acak()*9,d=kosong();
+      let geo=new T.CylinderGeometry(r*.92,r,h,20,12);const p=geo.attributes.position;
+      for(let i=0;i<p.count;i++){
+        const x=p.getX(i),y=p.getY(i),z=p.getZ(i),t=y/h+.5,a=Math.atan2(z,x);
+        const f=(.86+.28*Math.sin(t*Math.PI*.8))*(t<.2?.86+t*.7:1)*(t>.82?1-(t-.82)*1.9:1)*(1+.15*Math.sin(a*3+y*1.7+sel)+.09*Math.sin(a*7-y*3)+.05*Math.sin(a*13+y*7+sel));
+        p.setXYZ(i,x*f,y,z*f);
+      }
+      geo=geo.toNonIndexed();geo.computeVertexNormals();
+      const batu=new T.Mesh(geo,batuM);batu.position.y=h*.42;g.add(batu);
+      if(dekat&&!atur.hemat){const e=new T.Mesh(geo,tepi);e.scale.set(1.035,1.012,1.035);batu.add(e)}
+      [[0,.97,0,.66],[.45,.87,.2,.44],[-.45,.86,-.1,.47],[0,.85,.5,.42],[.05,.85,-.5,.42]].forEach(([cx,cy,cz,cr],i)=>{
+        const inti=new T.Mesh(new T.IcosahedronGeometry(r*cr*.75,1),m(0x2f8f47));inti.position.set(cx*r,h*cy,cz*r);g.add(inti);
+        tajuk(d,cx*r,h*cy,cz*r,r*cr*1.08,[0x55c450,0x49b34a,0x66d05a,0x3fa548,0x5cc653][i],13);
+      });
+      // sulur menjuntai
+      for(let k=0;k<9;k++){
+        const a=k*.7+sel,p2=r*(.4+acakDaun(k+sel*10)*.7),x=Math.cos(a)*r*.93,z=Math.sin(a)*r*.93,y=h*.8;
+        const sulur=new T.Mesh(new T.CylinderGeometry(.035,.035,p2,5),m(0x3d8f3f));sulur.position.set(x,y-p2/2,z);g.add(sulur);
+        tajuk(d,x,y-p2,z,r*.13,0x55b848,3);tajuk(d,x,y,z,r*.2,0x4aa844,4);
+      }
+      g.add(new T.Mesh(buatGeo(d),hijauD));
+      tanam('palem',px,h*1.04,pz,r*.27,false);
+      if(dekat)for(let k=0;k<6;k++){const a=k*1.1+sel,batuK=new T.Mesh(new T.DodecahedronGeometry(.25+acakDaun(k+sel)*.3),batuM);batuK.position.set(px+Math.cos(a)*r*1.12,.55,pz+Math.sin(a)*r*1.12);batuK.scale.y=.7;S.add(batuK)}
+    };
+    batuDarat.forEach(([x,z,r])=>karst(x,z,r,true));
+    for(let i=0;i<18;i++){const a=acak()*6.283,r=40+acak()*22,z=Math.sin(a)*r;karst(Math.cos(a)*r,z>14?-z:z,2+acak()*3,false)}
+  }
   if(peta==='bunaken')for(let i=0;i<110;i++){const a=acak()*7,r=23.5+acak()*6,c=[0xff6f91,0xff9f43,0xb36bff,0xffd93d][i%4];
     bentuk(new T.ConeGeometry(.25+acak()*.3,.8,5),c,Math.cos(a)*r,.15,Math.sin(a)*r)}
   if(peta==='musi'){
@@ -483,7 +523,7 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
         transformed.x+=sin(angin*2.+asal.x*.6+asal.z*.8)*position.y*position.y*.55;
         transformed.y*=1.-.7*max(0.,1.-distance(asal.xz,injak.xz)/1.1);`);
     };
-    const tertutup=(x,z)=>Math.hypot(x,z)>19.4||Math.hypot(x+8,z+8)<4.1||Math.hypot(x-13,z+4)<3.5||Math.hypot(x+13,z+4)<3||(peta==='toba'&&(Math.abs(z)<1||(Math.abs(x)<1&&z<0)||Math.hypot(x-9,z+9)<3.4||Math.hypot(x+4,z+4)<1.4));
+    const tertutup=(x,z)=>Math.hypot(x,z)>19.4||batuDarat.some(([bx,bz,br])=>Math.hypot(x-bx,z-bz)<br)||Math.hypot(x+8,z+8)<4.1||Math.hypot(x-13,z+4)<3.5||Math.hypot(x+13,z+4)<3||(peta==='toba'&&(Math.abs(z)<1||(Math.abs(x)<1&&z<0)||Math.hypot(x-9,z+9)<3.4||Math.hypot(x+4,z+4)<1.4));
     const o=new T.Object3D(),k=new T.Color();
     // titik-titik bergerombol supaya tidak terlihat ditabur rata
     const gerombol=(jumlah,per,lebar)=>{const hasil=[];while(hasil.length<jumlah){const a=acak()*6.283,r=Math.sqrt(acak())*19,cx=Math.cos(a)*r,cz=Math.sin(a)*r;for(let i=0;i<per&&hasil.length<jumlah;i++){const x=cx+(acak()-.5)*lebar,z=cz+(acak()-.5)*lebar;if(!tertutup(x,z))hasil.push([x,z])}}return hasil};
