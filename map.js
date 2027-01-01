@@ -94,6 +94,14 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
     jarum:tekstur(256,128,x=>{x.lineCap='round';for(let i=0;i<150;i++){const u=i/150*225+6,k=i%2?1:-1,p=54*(1-u/330)*(.7+acakDaun(i)*.4);x.strokeStyle=`hsl(0,0%,${62+acakDaun(i+3)*38}%)`;x.lineWidth=5;x.beginPath();x.moveTo(u,64);x.lineTo(u+24,64+k*p);x.stroke()}x.strokeStyle='#c8c8c8';x.lineWidth=7;x.beginPath();x.moveTo(0,64);x.lineTo(235,64);x.stroke();x.strokeStyle='#fff';x.lineWidth=1.6;for(let i=0;i<70;i++){const u=i*3.2+8,k=i%2?1:-1;x.beginPath();x.moveTo(u,64);x.lineTo(u+26,64+k*42*(1-u/330));x.stroke()}}),
     pelepah:tekstur(512,128,x=>{for(let i=0;i<30;i++){const u=18+i*15.5,p=33*Math.sin(Math.PI*(i+2)/34)+7;[-1,1].forEach(k=>lembar(x,u+p*.65,64+k*p*.82,p,7,k*.9,70+acakDaun(i*k+40)*30))}x.strokeStyle='#ddd';x.lineWidth=6;x.beginPath();x.moveTo(0,64);x.lineTo(500,64);x.stroke()})
   };
+  TEKS.pisang=tekstur(512,128,x=>{
+    const gr=x.createLinearGradient(0,0,0,128);gr.addColorStop(0,'#e8e8e8');gr.addColorStop(.5,'#fff');gr.addColorStop(1,'#cfcfcf');
+    x.fillStyle=gr;x.beginPath();x.moveTo(4,64);x.bezierCurveTo(90,-14,390,-6,508,64);x.bezierCurveTo(390,134,90,142,4,64);x.fill();
+    x.strokeStyle='rgba(90,90,90,.45)';x.lineWidth=2;for(let u=30;u<480;u+=17)for(const k of[-1,1]){x.beginPath();x.moveTo(u,64);x.quadraticCurveTo(u+14,64+k*30,u+34,64+k*62);x.stroke()}
+    x.globalCompositeOperation='destination-out';for(let i=0;i<9;i++){const u=60+i*47,k=i%2?1:-1;x.beginPath();x.moveTo(u,64+k*66);x.lineTo(u+9,64+k*66);x.lineTo(u-14,64+k*22);x.fill()}
+    x.globalCompositeOperation='source-over';x.strokeStyle='#fff';x.lineWidth=7;x.beginPath();x.moveTo(4,64);x.lineTo(490,64);x.stroke();
+  });
+  TEKS.bambu=tekstur(256,256,x=>{for(let i=0;i<22;i++){const a=i*2.39996,r=20+acakDaun(i+90)*55;lembar(x,128+Math.cos(a)*r,128+Math.sin(a)*r,58,14,a+acakDaun(i)*.6,82+acakDaun(i+7)*18)}});
   const tembus={batas:{value:10},layar:{value:new T.Vector2(1,1)}};
   const tembusPandang=m=>{m.onBeforeCompile=sh=>{
     Object.assign(sh.uniforms,tembus);
@@ -176,13 +184,45 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
     [[.2,1.05,.2],[-.5,.72,.2],[.85,.68,.2],[.1,.62,.92]].forEach(([x,y,z],i)=>b.push([gumpal(.09,x,y,z,0),i%2?0xffffff:0xff8fc0]));
     return[b,d,'daun'];
   };
+  const pisang=()=>{
+    const d=kosong(),b=[[batang(.16,.27,2.7,0,1.35,0),0x8fae45],[batang(.28,.3,.5,0,.25,0),0x8a7a3a]];
+    for(let k=0;k<9;k++){
+      const a=k*2.4,arah=V3(Math.cos(a),0,Math.sin(a)),sisi=V3(-arah.z,0,arah.x),muda=k<3;
+      const P=i=>{const u=i/8;return arah.clone().multiplyScalar(u*(muda?1.5:2.4)).add(V3(0,2.65+Math.sin(u*2.4)*(muda?1.7:1.1)-u*u*(muda?.2:1),0))};
+      const f=.92+.3*Math.max(0,arah.dot(matahari))+(muda?.15:0);
+      for(let i=0;i<8;i++){
+        const A=P(i),B=P(i+1),turun=V3(0,-.12,0),c=rona(0x63c93c,f*(.85+i*.04));
+        [-1,1].forEach(m=>segi(d,[A,B,B.clone().addScaledVector(sisi,m*.52).add(turun),A.clone().addScaledVector(sisi,m*.52).add(turun)],[c,c,c,c],[[i/8,.5],[(i+1)/8,.5],[(i+1)/8,.5+m*.5],[i/8,.5+m*.5]]));
+      }
+    }
+    b.push([batang(.04,.04,1,.42,2.2,.1),0x6e8a2e]);
+    for(let t=0;t<3;t++)for(let k=0;k<6;k++){const a=k*1.05+t*.5;b.push(lonjong(.065,2.4,.42+Math.cos(a)*.16,2.5-t*.28,.1+Math.sin(a)*.16,0xffd62e))}
+    b.push(lonjong(.13,1.6,.42,1.5,.1,0x8e2b55));
+    return[b,d,'pisang'];
+  };
+  const bambu=()=>{
+    const d=kosong(),b=[];
+    for(let k=0;k<8;k++){
+      const a=k*2.4,r=.12+k*.07,x=Math.cos(a)*r,z=Math.sin(a)*r,h=3.4+acakDaun(k+5)*1.8,warna=k%3?0x9ccc3c:0xd6c24a;
+      for(let j=0;j*.55<h;j++){const y=j*.55+.27,m=1+y*.18;b.push([batang(.065,.072,.52,x*m,y,z*m),warna],[batang(.085,.085,.045,x*m,y+.27,z*m),0x6d8f2a,1])}
+      tajuk(d,x*(1+h*.18),h+.1,z*(1+h*.18),.55,0x73cc45,6);tajuk(d,x*(1+h*.13),h*.72,z*(1+h*.13),.38,0x5bb83e,3);
+    }
+    return[b,d,'bambu'];
+  };
+  const beringin=()=>{
+    const d=kosong(),b=[[batang(.36,.62,2.4,0,1.2,0),0x8a6644]];
+    for(let k=0;k<5;k++){const a=k*1.26;b.push([batang(.1,.18,2.4,Math.cos(a)*.4,1.15,Math.sin(a)*.4),0x7a5838])}
+    [[0,3.5,0,1.35],[1.5,3.1,.2,1],[-1.5,3.15,-.1,1.05],[.2,3,1.4,.95],[-.2,3.15,-1.4,.95],[0,4.45,0,1]].forEach(([x,y,z,r],i)=>{b.push([gumpal(r*.62,x,y,z),0x2f8442,1]);tajuk(d,x,y,z,r,[0x43a548,0x3b9c44,0x52b24c,0x5dbb4e][i%4],17)});
+    for(let k=0;k<22;k++){const a=k*2.4,r=.7+acakDaun(k)*1.4,p=.7+acakDaun(k+50)*1.5;b.push([batang(.018,.026,p,Math.cos(a)*r,2.85-p/2,Math.sin(a)*r),0xa88660,1])}
+    return[b,d,'daun'];
+  };
   const susun=([b,d,jenisDaun])=>[...gabung(b),buatGeo(d),jenisDaun];
-  const ASLI={pinus:susun(pinus()),rimbun:susun(rimbun()),bunga:susun(rimbun(peta==='bunaken'?0xff6f91:0xe8382f)),palem:susun(palma()),semak:susun(semak())};
+  const ASLI={pinus:susun(pinus()),rimbun:susun(rimbun()),bunga:susun(rimbun(peta==='bunaken'?0xff6f91:0xe8382f)),palem:susun(palma()),semak:susun(semak()),pisang:susun(pisang()),bambu:susun(bambu()),beringin:susun(beringin())};
   const kulit=new T.MeshToonMaterial({vertexColors:true,side:T.DoubleSide,map:serat}),tepi=new T.MeshBasicMaterial({color:0x0d2a33,side:T.BackSide});
   tembusPandang(kulit);
   const tepiPohon=tembusPandang(tepi.clone());tepiPohon.color.set(0x3d2a14);
   const bayang=new T.CircleGeometry(2.1,20),gelap=new T.MeshBasicMaterial({color:0,map:tekstur(64,64,x=>{const r=x.createRadialGradient(32,32,5,32,32,32);r.addColorStop(0,'#000');r.addColorStop(1,'#0000');x.fillStyle=r;x.fillRect(0,0,64,64)}),transparent:true,opacity:.45,depthWrite:false});
-  const goyang=[],JENIS={toba:['pinus','pinus','rimbun'],ampat:['palem','palem','rimbun'],bunaken:['palem','bunga','rimbun'],musi:['rimbun','bunga','palem']}[peta];
+  const goyang=[],JENIS={toba:['pinus','beringin','rimbun','pinus','bambu'],ampat:['palem','pisang','rimbun','palem'],bunaken:['palem','bunga','pisang','rimbun'],musi:['rimbun','bambu','pisang','bunga','palem']}[peta];
   function tanam(jenis,x,y,z,u,dekat=true){
     const g=new T.Group(),[isi,luar,daun,jenisDaun]=ASLI[jenis];
     g.add(new T.Mesh(isi,kulit),new T.Mesh(daun,bahanDaun[jenisDaun][Math.abs(Math.round(x*7+z*3))%3]));g.position.set(x,y,z);g.scale.setScalar(u);g.rotation.y=acak()*6.3;S.add(g);
@@ -195,7 +235,7 @@ window.bukaMap=(id,{db,uid,nama,keluar,peta,judul})=>{
     const a=acak()*7,r=9+acak()*9.5,x=Math.cos(a)*r,z=Math.sin(a)*r;
     if(Math.abs(z)<3||(Math.abs(x)<3&&z<0)||Math.hypot(x+8,z+8)<5||Math.hypot(x-13,z+4)<5.2||Math.hypot(x+13,z+4)<4.6||(peta==='toba'&&(Math.hypot(x-9,z+9)<5||Math.hypot(x+4,z+4)<2||Math.hypot(x-4.5,z+3)<2.5)))continue;
     halang.push([x,z,.6]);
-    tanam(JENIS[i%3],x,.5,z,.66+acak()*.24);
+    tanam(JENIS[i%JENIS.length],x,.5,z,.66+acak()*.24);
   }
   for(let i=0;i<28;i++){const a=acak()*7,r=6+acak()*13,x=Math.cos(a)*r,z=Math.sin(a)*r;
     if(Math.abs(z)<2.5||(Math.abs(x)<2.5&&z<0)||Math.hypot(x-13,z+4)<4.3||Math.hypot(x+13,z+4)<3.9||Math.hypot(x-9,z+9)<4||Math.hypot(x-4.5,z+3)<2.5||Math.hypot(x+4,z+4)<2||halang.some(([hx,hz,hr])=>Math.hypot(x-hx,z-hz)<hr+.8))continue;
